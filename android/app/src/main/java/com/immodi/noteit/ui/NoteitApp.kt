@@ -1,10 +1,5 @@
 package com.immodi.noteit.ui
 
-import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
-import android.os.Handler
-import android.os.Looper
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -67,7 +62,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -150,7 +144,6 @@ private fun NoteitMain(user: FirebaseUser, onSignOut: () -> Unit) {
         factory = NotesViewModel.factory(user.uid),
     )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val online = rememberOnline()
 
     var sectionName by rememberSaveable { mutableStateOf(AppSection.INBOX.name) }
     val section = AppSection.valueOf(sectionName)
@@ -261,7 +254,7 @@ private fun NoteitMain(user: FirebaseUser, onSignOut: () -> Unit) {
 
                     Spacer(Modifier.size(16.dp))
 
-                    SyncPill(online = online, pending = state.pendingWrites, onDark = true)
+                    SyncPill(offline = state.cacheOnly, pending = state.pendingWrites, onDark = true)
 
                     NavigationDrawerItem(
                         label = {
@@ -354,7 +347,7 @@ private fun NoteitMain(user: FirebaseUser, onSignOut: () -> Unit) {
                         }
                     },
                     actions = {
-                        SyncPill(online = online, pending = state.pendingWrites)
+                        SyncPill(offline = state.cacheOnly, pending = state.pendingWrites)
                         IconButton(
                             onClick = {
                                 sectionName = AppSection.SEARCH.name
@@ -512,19 +505,19 @@ private fun drawerItemColors() = NavigationDrawerItemDefaults.colors(
 )
 
 @Composable
-private fun SyncPill(online: Boolean, pending: Boolean, onDark: Boolean = false) {
+private fun SyncPill(offline: Boolean, pending: Boolean, onDark: Boolean = false) {
     val label: String
     val color: Color
     when {
-        online && !pending -> {
+        !offline && !pending -> {
             label = "Synced"
             color = if (onDark) Color(0xFF9ADAC1) else MaterialTheme.colorScheme.primary
         }
-        online && pending -> {
+        !offline && pending -> {
             label = "Saving…"
             color = if (onDark) Color(0xFFE5C37C) else MaterialTheme.colorScheme.tertiary
         }
-        !online && pending -> {
+        offline && pending -> {
             label = "Pending"
             color = if (onDark) Color(0xFFE5C37C) else MaterialTheme.colorScheme.tertiary
         }
@@ -554,31 +547,4 @@ private fun SyncPill(online: Boolean, pending: Boolean, onDark: Boolean = false)
             )
         }
     }
-}
-
-@Composable
-private fun rememberOnline(): Boolean {
-    val context = LocalContext.current
-    var online by remember { mutableStateOf(true) }
-
-    DisposableEffect(context) {
-        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val handler = Handler(Looper.getMainLooper())
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                online = true
-            }
-
-            override fun onLost(network: Network) {
-                online = false
-            }
-        }
-        online = manager.activeNetwork != null
-        manager.registerDefaultNetworkCallback(callback, handler)
-        onDispose {
-            runCatching { manager.unregisterNetworkCallback(callback) }
-        }
-    }
-
-    return online
 }

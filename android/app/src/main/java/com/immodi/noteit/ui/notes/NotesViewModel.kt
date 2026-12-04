@@ -11,6 +11,7 @@ import com.immodi.noteit.data.model.Note
 import com.immodi.noteit.data.model.Preferences
 import com.immodi.noteit.data.model.STAGE_INBOX
 import com.immodi.noteit.data.model.Tag
+import com.immodi.noteit.data.model.normalizeTagName
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -24,23 +25,27 @@ data class NotesUiState(
     val preferences: Preferences = Preferences(),
     val loading: Boolean = true,
     val pendingWrites: Boolean = false,
+    val cacheOnly: Boolean = false,
 )
 
 class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
     private val pending = repository.pendingWrites.map { it.isNotEmpty() }
+    private val cacheOnly = repository.cacheOnly.map { it.isNotEmpty() }
 
     val uiState: StateFlow<NotesUiState> = combine(
         repository.observeNotes(),
         repository.observeTags(),
         repository.observePreferences(),
         pending,
-    ) { notes, tags, preferences, pendingWrites ->
+        cacheOnly,
+    ) { notes, tags, preferences, pendingWrites, cacheOnly ->
         NotesUiState(
             notes = notes,
             tags = tags,
             preferences = preferences,
             loading = false,
             pendingWrites = pendingWrites,
+            cacheOnly = cacheOnly,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -106,7 +111,8 @@ class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
     }
 
     fun deletePermanently(id: String) {
-        viewModelScope.launch { repository.deletePermanently(id) }
+        val linked = uiState.value.notes.filter { it.linkedNoteIds.contains(id) }
+        viewModelScope.launch { repository.deletePermanently(id, linked) }
     }
 
     fun markResurfaced(id: String) {
@@ -118,6 +124,13 @@ class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
         onCreated: (String) -> Unit = {},
         onError: (String) -> Unit = {},
     ) {
+        val existing = uiState.value.tags.firstOrNull {
+            normalizeTagName(it.name) == normalizeTagName(name)
+        }
+        if (existing != null) {
+            onCreated(existing.id)
+            return
+        }
         viewModelScope.launch {
             try {
                 onCreated(repository.createTag(name))

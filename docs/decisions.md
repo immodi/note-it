@@ -126,16 +126,30 @@ local derivation without changing the document schema.
 - While a write is pending, show a local time estimate rather than a blank
   timestamp.
 
+## Offline writes
+
+Firestore writes are applied to the local cache immediately and are not awaited
+before updating the UI. The interface is optimistic: creating, editing, trashing,
+and restoring a note completes without waiting for the server. The sync
+indicator is derived from Firestore snapshot metadata rather than device
+connectivity alone:
+
+- `hasPendingWrites` means local changes are queued.
+- `isFromCache` means the latest snapshot came from the local cache.
+
+Pending `createdAt` / `updatedAt` server timestamps fall back to the device time
+so notes never display an empty date while offline.
+
 ## Sync indicator
 
-Four states, derived from connectivity and pending writes:
+Four states, derived from cache metadata and pending writes:
 
-| Connectivity | Pending writes | Indicator |
+| Snapshot source | Pending writes | Indicator |
 |---|---|---|
-| online | no | Synced |
-| online | yes | Saving |
-| offline | yes | Pending synchronization |
-| offline | no | Offline |
+| server | no | Synced |
+| server | yes | Saving |
+| cache | yes | Pending synchronization |
+| cache | no | Offline |
 
 ## Authentication
 
