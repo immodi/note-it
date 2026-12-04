@@ -79,6 +79,9 @@ stop() {
 
 install_apk() {
   local apk="${1:-$ROOT/android/app/build/outputs/apk/debug/app-debug.apk}"
+  if [[ "$apk" != /* ]]; then
+    apk="$ROOT/$apk"
+  fi
   if [[ "$apk" == "$ROOT/android/"* ]]; then
     apk="/workspace/${apk#"$ROOT/android/"}"
   fi
