@@ -33,6 +33,11 @@ ensure_avd() {
   fi
 }
 
+setup_reverse() {
+  docker exec "$CONTAINER" adb reverse tcp:9099 tcp:9099 >/dev/null 2>&1 || true
+  docker exec "$CONTAINER" adb reverse tcp:8088 tcp:8088 >/dev/null 2>&1 || true
+}
+
 clean_locks() {
   docker run --rm -v "$AVD_VOLUME:/root/.android/avd" "$IMAGE" \
     sh -c 'rm -rf /root/.android/avd/running; find /root/.android/avd -maxdepth 2 -name "*.lock" -delete' \
@@ -62,6 +67,7 @@ start() {
     if docker exec "$CONTAINER" adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then
       echo "Emulator ready."
       docker exec "$CONTAINER" adb devices
+      setup_reverse
       return 0
     fi
     sleep 2
@@ -100,6 +106,7 @@ test() {
     echo "GRADLE_DIST not found. Set it to an extracted Gradle distribution." >&2
     exit 1
   fi
+  setup_reverse
   docker exec -w /workspace "$CONTAINER" \
     /opt/gradle/bin/gradle connectedDebugAndroidTest --no-daemon --console=plain
 }

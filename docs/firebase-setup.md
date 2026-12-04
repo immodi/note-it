@@ -95,8 +95,9 @@ Docker caches the layers afterwards.
 - Gradle cache: `~/.cache/noteit/gradle`
 - Host debug keystore: `~/.android/debug.keystore` (stable signature, registered
   SHA-1)
-- Debug builds use `BuildConfig.EMULATOR_HOST`, default `10.0.2.2`.
-  For a physical device:
+- Debug builds use `BuildConfig.EMULATOR_HOST`.
+  - Android emulator: `10.0.2.2` (the default)
+  - Physical device: build with `-PemulatorHost=127.0.0.1` and run:
 
   ```bash
   adb reverse tcp:9099 tcp:9099
