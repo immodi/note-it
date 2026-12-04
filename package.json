@@ -1,0 +1,17 @@
+{
+  "name": "noteit",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.18.0",
+  "scripts": {
+    "web:dev": "pnpm --filter web dev",
+    "web:build": "pnpm --filter web build",
+    "web:preview": "pnpm --filter web preview",
+    "web:lint": "pnpm --filter web lint",
+    "web:test": "pnpm --filter web test",
+    "web:e2e": "pnpm --filter web e2e",
+    "emulators": "firebase emulators:start --project noteit-immodi-1ce55",
+    "deploy:rules": "firebase deploy --only firestore:rules --project noteit-immodi-1ce55",
+    "deploy:web": "wrangler pages deploy web/dist --project-name note-it"
+  }
+}

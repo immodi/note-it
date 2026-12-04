@@ -1,0 +1,42 @@
+# Dependencies / build output
+node_modules/
+dist/
+.pnpm-store/
+*.log
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Firebase
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+ui-debug.log
+*-debug.log
+
+# Wrangler
+.wrangler/
+
+# Web
+web/coverage/
+web/playwright-report/
+web/test-results/
+web/.vite/
+
+# Android
+android/.gradle/
+android/local.properties
+android/.idea/
+android/build/
+android/app/build/
+android/captures/
+*.iml
+*.jks
+*.keystore
+keystore.properties
+
+# OS
+.DS_Store

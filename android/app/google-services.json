@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "795269764522",
+    "project_id": "noteit-immodi-1ce55",
+    "storage_bucket": "noteit-immodi-1ce55.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:795269764522:android:5401318e51fdb27db407d3",
+        "android_client_info": {
+          "package_name": "com.immodi.noteit"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDGT7_kmgUQrgNLAmZ599AHZSb1rUKUUac"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
