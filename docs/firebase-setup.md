@@ -3,25 +3,26 @@
 Project: `noteit-immodi-1ce55`
 Firestore location: `eur3`
 
-## Console steps that still need a human
+## Authentication
 
-The Firebase CLI can manage projects, apps, Firestore, rules, and SHA
-certificates, but Firebase Authentication must be initialized once from the
-console.
+Firebase Authentication is configured:
 
-1. Open the [Firebase console](https://console.firebase.google.com/project/noteit-immodi-1ce55/authentication).
-2. Choose **Get started**.
-3. Enable **Email/Password**.
-4. Enable **Google**. Accept the default support email and finish the provider
-   setup. This also creates the web OAuth client.
-5. Open **Authentication → Settings → Authorized domains** and add:
-   - `note-it.pages.dev`
-   - any custom domain later attached to Cloudflare Pages
-6. Copy the **Web client ID** from the Google provider settings (or from Google
-   Cloud → APIs & Services → Credentials) into
-   `android/app/src/main/java/com/immodi/noteit/auth/GoogleSignIn.kt`
-   (`GoogleAuthConfig.WEB_CLIENT_ID`). The web client does not need an explicit
-   client ID because it uses the Firebase Google provider popup.
+- Email/password is enabled.
+- Google is enabled.
+- Authorized domains include `localhost`, the Firebase auth domains, and
+  `note-it.pages.dev`.
+- The Android Google web client ID is set in
+  `android/app/src/main/java/com/immodi/noteit/auth/GoogleSignIn.kt`.
+
+## API key restrictions
+
+- The browser key is restricted to the Firebase auth domains, `note-it.pages.dev`,
+  and local Vite origins.
+- The Android key is restricted to `com.immodi.noteit` with the release and
+  debug SHA-1 fingerprints.
+
+If a new domain or signing key is added, update the corresponding key
+restriction in Google Cloud → APIs & Services → Credentials.
 
 ## Already configured
 
@@ -75,6 +76,41 @@ git push origin v0.1.0
 The `Android release` workflow builds a signed APK and attaches it to a GitHub
 release. It does not run on every commit.
 
+## Headless Android emulator
+
+The build image does not include the emulator. A derived image adds it once and
+Docker caches the layers afterwards.
+
+```bash
+./scripts/android-emulator.sh image   # one-time; ~1.2 GiB download
+./scripts/android-emulator.sh start
+./scripts/android-emulator.sh install
+./scripts/android-emulator.sh test
+./scripts/android-emulator.sh screenshot
+./scripts/android-emulator.sh stop
+```
+
+- Derived image: `noteit-android-emulator:35`
+- AVD state: Docker volume `noteit-avd`
+- Gradle cache: `~/.cache/noteit/gradle`
+- Host debug keystore: `~/.android/debug.keystore` (stable signature, registered
+  SHA-1)
+- Debug builds use `BuildConfig.EMULATOR_HOST`, default `10.0.2.2`.
+  For a physical device:
+
+  ```bash
+  adb reverse tcp:9099 tcp:9099
+  adb reverse tcp:8088 tcp:8088
+  ./gradlew -PemulatorHost=127.0.0.1 assembleDebug
+  ```
+
+- JVM unit tests:
+
+  ```bash
+  docker exec -w /workspace noteit-emulator \
+    /opt/gradle/bin/gradle testDebugUnitTest
+  ```
+
 ## Web deployment
 
 ```bash
@@ -82,4 +118,4 @@ pnpm web:build
 pnpm deploy:web
 ```
 
-CI deployment will need a Cloudflare API token with Pages edit permission.
+CI deployment is intentionally manual for now.

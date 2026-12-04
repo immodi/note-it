@@ -13,6 +13,12 @@ private val LightColors = lightColorScheme(
     onPrimaryContainer = AccentStrong,
     secondary = Accent,
     onSecondary = Paper,
+    secondaryContainer = AccentSoft,
+    onSecondaryContainer = AccentStrong,
+    tertiary = Star,
+    onTertiary = Paper,
+    tertiaryContainer = AccentSoft,
+    onTertiaryContainer = Star,
     background = Paper,
     onBackground = Ink,
     surface = Surface,
@@ -21,6 +27,8 @@ private val LightColors = lightColorScheme(
     onSurfaceVariant = AccentStrong,
     outline = Border,
     error = Danger,
+    errorContainer = DangerSoft,
+    onErrorContainer = Danger,
 )
 
 private val DarkColors = darkColorScheme(
@@ -30,6 +38,12 @@ private val DarkColors = darkColorScheme(
     onPrimaryContainer = DarkAccent,
     secondary = DarkAccent,
     onSecondary = DarkPaper,
+    secondaryContainer = DarkAccentSoft,
+    onSecondaryContainer = DarkAccent,
+    tertiary = Star,
+    onTertiary = DarkPaper,
+    tertiaryContainer = DarkAccentSoft,
+    onTertiaryContainer = Star,
     background = DarkPaper,
     onBackground = DarkInk,
     surface = DarkSurface,
@@ -38,6 +52,8 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = DarkAccent,
     outline = DarkBorder,
     error = Danger,
+    errorContainer = DarkDangerSoft,
+    onErrorContainer = Danger,
 )
 
 @Composable

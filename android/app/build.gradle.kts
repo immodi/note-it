@@ -8,6 +8,7 @@ plugins {
 val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseVersionName = System.getenv("VERSION_NAME") ?: "0.1.0"
 val releaseVersionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
+val emulatorHost = project.findProperty("emulatorHost")?.toString() ?: "10.0.2.2"
 
 android {
     namespace = "com.immodi.noteit"
@@ -21,6 +22,7 @@ android {
         versionName = releaseVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "EMULATOR_HOST", "\"$emulatorHost\"")
     }
 
     signingConfigs {
@@ -58,6 +60,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

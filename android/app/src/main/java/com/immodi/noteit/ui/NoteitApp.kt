@@ -1,47 +1,44 @@
 package com.immodi.noteit.ui
 
-import androidx.compose.foundation.background
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.os.Handler
+import android.os.Looper
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,35 +46,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.google.firebase.Timestamp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
-import com.immodi.noteit.auth.GoogleAuthConfig
-import com.immodi.noteit.auth.signInWithGoogle
-import com.immodi.noteit.ui.theme.Star
+import com.immodi.noteit.data.model.AppSection
+import com.immodi.noteit.ui.auth.AuthScreen
+import com.immodi.noteit.ui.notes.DailyScreen
+import com.immodi.noteit.ui.notes.NoteEditorScreen
+import com.immodi.noteit.ui.notes.NotesListScreen
+import com.immodi.noteit.ui.notes.NotesUiState
+import com.immodi.noteit.ui.notes.NotesViewModel
+import com.immodi.noteit.ui.notes.QuickCaptureDialog
+import com.immodi.noteit.ui.notes.SearchScreen
+import com.immodi.noteit.ui.notes.SettingsScreen
+import com.immodi.noteit.ui.notes.TagNotesScreen
+import com.immodi.noteit.ui.notes.TagsScreen
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-import java.text.DateFormat
-import java.util.Date
-import java.util.UUID
-
-private data class NoteRow(
-    val id: String,
-    val title: String,
-    val content: String,
-    val type: String,
-    val stage: String,
-    val isStarred: Boolean,
-    val createdAt: Timestamp?,
-)
 
 @Composable
 fun NoteitApp() {
@@ -94,468 +83,287 @@ fun NoteitApp() {
     if (current == null) {
         AuthScreen(auth)
     } else {
-        HomeScreen(auth, current)
-    }
-}
-
-@Composable
-private fun AuthScreen(auth: FirebaseAuth) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
-    var createMode by rememberSaveable { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-
-    fun submit() {
-        if (busy) return
-        busy = true
-        error = null
-        scope.launch {
-            try {
-                if (createMode) {
-                    auth.createUserWithEmailAndPassword(email.trim(), password).await()
-                } else {
-                    auth.signInWithEmailAndPassword(email.trim(), password).await()
-                }
-            } catch (exception: Exception) {
-                error = exception.message ?: "Authentication failed."
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    Surface(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 28.dp, vertical = 44.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .background(
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = RoundedCornerShape(10.dp),
-                        ),
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = "Noteit",
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-            }
-
-            Spacer(Modifier.height(18.dp))
-            Text(
-                text = if (createMode) "Create your account" else "Welcome back",
-                style = MaterialTheme.typography.headlineLarge,
-            )
-            Text(
-                text = if (createMode) {
-                    "Your notes are private to your account."
-                } else {
-                    "Sign in to pick up where you left off."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text("Email") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text("Password") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            error?.let {
-                Text(
-                    text = it,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-
-            Button(
-                onClick = { submit() },
-                enabled = !busy && email.isNotBlank() && password.length >= 6,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    if (busy) "Please wait…"
-                    else if (createMode) "Create account"
-                    else "Sign in",
-                )
-            }
-
-            if (GoogleAuthConfig.WEB_CLIENT_ID.isNotBlank()) {
-                Button(
-                    onClick = {
-                        busy = true
-                        error = null
-                        scope.launch {
-                            try {
-                                signInWithGoogle(context, auth)
-                            } catch (exception: Exception) {
-                                error = exception.message ?: "Google sign-in failed."
-                            } finally {
-                                busy = false
-                            }
-                        }
-                    },
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text("Continue with Google")
-                }
-            }
-
-            TextButton(
-                onClick = {
-                    createMode = !createMode
-                    error = null
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    if (createMode) "Already have an account? Sign in"
-                    else "New here? Create an account",
-                )
-            }
-
-            Text(
-                text = "Capture now. Make sense of it later.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        NoteitMain(
+            user = current,
+            onSignOut = { auth.signOut() },
+        )
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreen(auth: FirebaseAuth, user: FirebaseUser) {
-    val notes = remember { mutableStateListOf<NoteRow>() }
-    var loading by remember { mutableStateOf(true) }
-    var showCapture by remember { mutableStateOf(false) }
+private fun NoteitMain(user: FirebaseUser, onSignOut: () -> Unit) {
+    val viewModel: NotesViewModel = viewModel(
+        key = "notes-${user.uid}",
+        factory = NotesViewModel.factory(user.uid),
+    )
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val online = rememberOnline()
 
-    DisposableEffect(user.uid) {
-        val registration = FirebaseFirestore.getInstance()
-            .collection("users")
-            .document(user.uid)
-            .collection("notes")
-            .addSnapshotListener { snapshot, _ ->
-                loading = false
-                if (snapshot == null) return@addSnapshotListener
-                val rows = snapshot.documents.mapNotNull { document ->
-                    if (document.getTimestamp("deletedAt") != null) return@mapNotNull null
-                    val stage = document.getString("stage") ?: "filed"
-                    if (stage == "archived") return@mapNotNull null
-                    NoteRow(
-                        id = document.id,
-                        title = document.getString("title").orEmpty(),
-                        content = document.getString("content").orEmpty(),
-                        type = document.getString("type") ?: "note",
-                        stage = stage,
-                        isStarred = document.getBoolean("isStarred") == true,
-                        createdAt = document.getTimestamp("createdAt"),
-                    )
-                }
-                notes.clear()
-                notes.addAll(
-                    rows.sortedWith(
-                        compareByDescending<NoteRow> { it.createdAt?.toDate()?.time ?: 0L },
-                    ),
-                )
-            }
-        onDispose { registration.remove() }
+    var sectionName by rememberSaveable { mutableStateOf(AppSection.INBOX.name) }
+    val section = AppSection.valueOf(sectionName)
+    var selectedNoteId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedTagId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showCapture by rememberSaveable { mutableStateOf(false) }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+
+    BackHandler(enabled = selectedNoteId != null) {
+        selectedNoteId = null
+    }
+    BackHandler(enabled = selectedNoteId == null && selectedTagId != null) {
+        selectedTagId = null
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
+    val selectedNote = selectedNoteId?.let { id -> state.notes.firstOrNull { it.id == id } }
+    if (selectedNote != null) {
+        NoteEditorScreen(
+            note = selectedNote,
+            allNotes = state.notes,
+            tags = state.tags,
+            viewModel = viewModel,
+            onBack = { selectedNoteId = null },
+            onOpenNote = { selectedNoteId = it },
+        )
+        return
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet {
+                Column(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(horizontal = 12.dp, vertical = 20.dp),
+                ) {
                     Text(
                         text = "Noteit",
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                },
-                actions = {
-                    TextButton(onClick = { auth.signOut() }) {
-                        Text("Sign out")
-                    }
-                },
-            )
-        },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { showCapture = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Quick capture")
-            }
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Inbox",
                         style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.padding(horizontal = 14.dp),
                     )
                     Text(
                         text = user.email.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                    )
+                    Spacer(Modifier.height(16.dp))
+
+                    listOf(
+                        AppSection.INBOX,
+                        AppSection.NOTES,
+                        AppSection.IDEAS,
+                        AppSection.DAILY,
+                        AppSection.TAGS,
+                        AppSection.STARRED,
+                        AppSection.ARCHIVE,
+                        AppSection.TRASH,
+                    ).forEach { item ->
+                        NavigationDrawerItem(
+                            label = { Text(item.label) },
+                            selected = section == item && selectedTagId == null,
+                            onClick = {
+                                sectionName = item.name
+                                selectedTagId = null
+                                scope.launch { drawerState.close() }
+                            },
+                            modifier = Modifier.padding(vertical = 1.dp),
+                        )
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    NavigationDrawerItem(
+                        label = { Text(AppSection.SEARCH.label) },
+                        selected = section == AppSection.SEARCH,
+                        onClick = {
+                            sectionName = AppSection.SEARCH.name
+                            selectedTagId = null
+                            scope.launch { drawerState.close() }
+                        },
+                    )
+                    NavigationDrawerItem(
+                        label = { Text(AppSection.SETTINGS.label) },
+                        selected = section == AppSection.SETTINGS,
+                        onClick = {
+                            sectionName = AppSection.SETTINGS.name
+                            selectedTagId = null
+                            scope.launch { drawerState.close() }
+                        },
+                    )
+
+                    Spacer(Modifier.weight(1f))
+                    NavigationDrawerItem(
+                        label = { Text("Sign out") },
+                        selected = false,
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            onSignOut()
+                        },
                     )
                 }
             }
+        },
+    ) {
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = if (selectedTagId != null) {
+                                state.tags.firstOrNull { it.id == selectedTagId }?.name ?: "Tag"
+                            } else {
+                                section.label
+                            },
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                            Icon(Icons.Default.Menu, contentDescription = "Open navigation")
+                        }
+                    },
+                    actions = {
+                        SyncPill(online = online, pending = state.pendingWrites)
+                        IconButton(
+                            onClick = {
+                                sectionName = AppSection.SEARCH.name
+                                selectedTagId = null
+                            },
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = "Search")
+                        }
+                    },
+                )
+            },
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = { showCapture = true },
+                    modifier = Modifier.testTag("capture-fab"),
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Quick capture")
+                }
+            },
+        ) { innerPadding ->
+            val contentModifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
 
             when {
-                loading -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
+                state.loading -> Column(
+                    modifier = contentModifier,
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     CircularProgressIndicator()
                 }
 
-                notes.isEmpty() -> Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(28.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            text = "Your Inbox is clear",
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        Text(
-                            text = "Tap + to capture a thought.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                selectedTagId != null -> {
+                    val tag = state.tags.firstOrNull { it.id == selectedTagId }
+                    if (tag != null) {
+                        TagNotesScreen(
+                            tag = tag,
+                            notes = state.notes,
+                            tags = state.tags,
+                            onOpenNote = { selectedNoteId = it },
+                            onBack = { selectedTagId = null },
+                            modifier = contentModifier,
                         )
                     }
                 }
 
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(notes, key = { it.id }) { note ->
-                        NoteCard(note)
-                    }
-                }
+                section == AppSection.DAILY -> DailyScreen(
+                    state = state,
+                    viewModel = viewModel,
+                    onOpenNote = { selectedNoteId = it },
+                    modifier = contentModifier,
+                )
+
+                section == AppSection.TAGS -> TagsScreen(
+                    state = state,
+                    viewModel = viewModel,
+                    onOpenTag = { selectedTagId = it },
+                    modifier = contentModifier,
+                )
+
+                section == AppSection.SEARCH -> SearchScreen(
+                    state = state,
+                    onOpenNote = { selectedNoteId = it },
+                    modifier = contentModifier,
+                )
+
+                section == AppSection.SETTINGS -> SettingsScreen(
+                    user = user,
+                    state = state,
+                    viewModel = viewModel,
+                    onSignOut = onSignOut,
+                    modifier = contentModifier,
+                )
+
+                else -> NotesListScreen(
+                    section = section,
+                    state = state,
+                    viewModel = viewModel,
+                    onOpenNote = { selectedNoteId = it },
+                    onCapture = { showCapture = true },
+                    modifier = contentModifier,
+                )
             }
         }
     }
 
     if (showCapture) {
-        CaptureDialog(
-            uid = user.uid,
+        QuickCaptureDialog(
+            viewModel = viewModel,
             onDismiss = { showCapture = false },
-            onSaved = { showCapture = false },
         )
     }
 }
 
 @Composable
-private fun NoteCard(note: NoteRow) {
-    val title = note.title.ifBlank {
-        note.content.lineSequence().firstOrNull { it.isNotBlank() }
-            ?.replace(Regex("^#+\\s*"), "")
-            ?.take(80)
-            ?: "Untitled"
+private fun SyncPill(online: Boolean, pending: Boolean) {
+    val (label, color) = when {
+        online && !pending -> "Synced" to MaterialTheme.colorScheme.primary
+        online && pending -> "Saving…" to MaterialTheme.colorScheme.tertiary
+        !online && pending -> "Pending" to MaterialTheme.colorScheme.tertiary
+        else -> "Offline" to MaterialTheme.colorScheme.error
     }
-    val excerpt = note.content
-        .replace(Regex("\\s+"), " ")
-        .trim()
-        .take(160)
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface,
-        ),
+    Surface(
+        color = color.copy(alpha = 0.12f),
+        shape = MaterialTheme.shapes.small,
     ) {
-        Column(
-            modifier = Modifier.padding(15.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (note.isStarred) {
-                    Icon(
-                        imageVector = Icons.Default.Star,
-                        contentDescription = "Starred",
-                        tint = Star,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            if (excerpt.isNotBlank() && excerpt != title) {
-                Text(
-                    text = excerpt,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(50),
-                ) {
-                    Text(
-                        text = note.type.replace('_', ' ').uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    )
-                }
-                Text(
-                    text = note.stage,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                note.createdAt?.toDate()?.let { date ->
-                    Text(
-                        text = DateFormat.getDateTimeInstance(
-                            DateFormat.MEDIUM,
-                            DateFormat.SHORT,
-                        ).format(Date(date.time)),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
     }
 }
 
 @Composable
-private fun CaptureDialog(
-    uid: String,
-    onDismiss: () -> Unit,
-    onSaved: () -> Unit,
-) {
-    val scope = rememberCoroutineScope()
-    var content by rememberSaveable { mutableStateOf("") }
-    var saving by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+private fun rememberOnline(): Boolean {
+    val context = LocalContext.current
+    var online by remember { mutableStateOf(true) }
 
-    AlertDialog(
-        onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Quick capture") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = content,
-                    onValueChange = { content = it },
-                    label = { Text("A thought, a link, something to remember…") },
-                    minLines = 4,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                error?.let {
-                    Text(
-                        text = it,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+    DisposableEffect(context) {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val handler = Handler(Looper.getMainLooper())
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                online = true
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = content.isNotBlank() && !saving,
-                onClick = {
-                    saving = true
-                    error = null
-                    scope.launch {
-                        try {
-                            createNote(uid, content.trim())
-                            onSaved()
-                        } catch (exception: Exception) {
-                            error = exception.message ?: "Could not save."
-                        } finally {
-                            saving = false
-                        }
-                    }
-                },
-            ) {
-                Text(if (saving) "Saving…" else "Capture")
-            }
-        },
-        dismissButton = {
-            TextButton(
-                enabled = !saving,
-                onClick = onDismiss,
-            ) {
-                Text("Cancel")
-            }
-        },
-    )
-}
 
-private suspend fun createNote(uid: String, content: String) {
-    val reference = FirebaseFirestore.getInstance()
-        .collection("users")
-        .document(uid)
-        .collection("notes")
-        .document(UUID.randomUUID().toString())
+            override fun onLost(network: Network) {
+                online = false
+            }
+        }
+        online = manager.activeNetwork != null
+        manager.registerDefaultNetworkCallback(callback, handler)
+        onDispose {
+            runCatching { manager.unregisterNetworkCallback(callback) }
+        }
+    }
 
-    reference.set(
-        mapOf<String, Any?>(
-            "title" to "",
-            "content" to content,
-            "type" to "note",
-            "tags" to emptyList<String>(),
-            "linkedNoteIds" to emptyList<String>(),
-            "status" to null,
-            "url" to null,
-            "dailyDate" to null,
-            "stage" to "inbox",
-            "isStarred" to false,
-            "deletedAt" to null,
-            "resurfacedAt" to null,
-            "createdAt" to FieldValue.serverTimestamp(),
-            "updatedAt" to FieldValue.serverTimestamp(),
-        ),
-    ).await()
+    return online
 }

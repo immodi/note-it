@@ -56,13 +56,26 @@ pnpm web:test   # unit tests
 pnpm web:e2e    # Playwright, expects the emulators to be running
 ```
 
+Android:
+
+```bash
+./scripts/android-emulator.sh start
+./scripts/android-emulator.sh test
+```
+
+The Android emulator harness is documented in
+[`docs/firebase-setup.md`](docs/firebase-setup.md). It uses a cached derived
+Docker image and does not require Android Studio.
+
 ## Android development
 
 The Android project uses the Android SDK 35 container:
 
 ```bash
-docker run --rm -it \
+mkdir -p ~/.cache/noteit/gradle
+docker run --rm \
   -v "$PWD/android:/workspace" \
+  -v "$HOME/.cache/noteit/gradle:/root/.gradle" \
   -w /workspace \
   ghcr.io/cirruslabs/android-sdk:35 \
   ./gradlew assembleDebug

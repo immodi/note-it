@@ -4,12 +4,18 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.immodi.noteit.ui.NoteitApp
 import com.immodi.noteit.ui.theme.NoteitTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
+        if (BuildConfig.DEBUG) {
+            FirebaseAuth.getInstance().useEmulator(BuildConfig.EMULATOR_HOST, 9099)
+            FirebaseFirestore.getInstance().useEmulator(BuildConfig.EMULATOR_HOST, 8088)
+        }
         super.onCreate(savedInstanceState)
         setContent {
             NoteitTheme {

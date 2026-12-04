@@ -16,7 +16,8 @@ object GoogleAuthConfig {
      * client ID is available. The Android Credential Manager flow uses this as
      * the server client ID.
      */
-    const val WEB_CLIENT_ID = ""
+    const val WEB_CLIENT_ID =
+        "795269764522-a0hr3stp9s2tjulus0a613uin2r289i4.apps.googleusercontent.com"
 }
 
 suspend fun signInWithGoogle(context: Context, auth: FirebaseAuth) {
