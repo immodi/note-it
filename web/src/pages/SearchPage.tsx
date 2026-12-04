@@ -45,6 +45,7 @@ export function SearchPage() {
   return (
     <div className="page">
       <PageHeader
+        eyebrow="Find"
         title="Search"
         subtitle="Find a note by title, content, or tag."
       />

@@ -47,6 +47,7 @@ export function TagPage() {
   return (
     <div className="page">
       <PageHeader
+        eyebrow="Tag"
         title={tag.name}
         subtitle={`${visible.length} ${
           visible.length === 1 ? 'note' : 'notes'

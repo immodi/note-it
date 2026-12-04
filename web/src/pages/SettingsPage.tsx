@@ -77,6 +77,7 @@ export function SettingsPage() {
   return (
     <div className="page settings-page">
       <PageHeader
+        eyebrow="Preferences"
         title="Settings"
         subtitle="A few quiet controls. Nothing more than needed."
       />

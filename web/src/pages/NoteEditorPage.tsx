@@ -325,7 +325,7 @@ export function NoteEditorPage() {
       {error && <div className="banner banner-error">{error}</div>}
 
       <div className="editor-grid">
-        <article className="editor-main">
+        <article className="editor-main editor-sheet">
           <input
             className="title-input"
             value={title}

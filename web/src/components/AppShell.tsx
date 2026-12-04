@@ -16,6 +16,13 @@ const navItems: Array<{ to: string; label: string; icon: IconName }> = [
   { to: '/trash', label: 'Trash', icon: 'trash' },
 ]
 
+const bottomNavItems: Array<{ to: string; label: string; icon: IconName }> = [
+  { to: '/inbox', label: 'Inbox', icon: 'inbox' },
+  { to: '/notes', label: 'Notes', icon: 'notes' },
+  { to: '/daily', label: 'Daily', icon: 'calendar' },
+  { to: '/tags', label: 'Tags', icon: 'tag' },
+]
+
 export function AppShell({ children }: { children?: ReactNode }) {
   const { user, logout } = useAuth()
   const [captureOpen, setCaptureOpen] = useState(false)
@@ -58,15 +65,26 @@ export function AppShell({ children }: { children?: ReactNode }) {
   return (
     <div className="app-shell">
       <aside className={`sidebar ${navOpen ? 'is-open' : ''}`}>
-        <Link
-          to="/inbox"
-          className="brand"
-          aria-label="Noteit home"
-          onClick={() => setNavOpen(false)}
-        >
-          <span className="brand-mark" aria-hidden="true" />
-          <span>Noteit</span>
-        </Link>
+        <div className="sidebar-head">
+          <Link
+            to="/inbox"
+            className="brand"
+            aria-label="Noteit home"
+            onClick={() => setNavOpen(false)}
+          >
+            <img src="/icon.svg" alt="" className="brand-icon" />
+            <span className="brand-word">Noteit</span>
+          </Link>
+          <button
+            className="icon-button sidebar-close"
+            onClick={() => setNavOpen(false)}
+            aria-label="Close navigation"
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+
+        <p className="sidebar-kicker">Personal knowledge</p>
 
         <nav className="nav" aria-label="Main navigation">
           {navItems.map((item) => (
@@ -122,7 +140,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           </button>
           <Link to="/search" className="search-launch">
             <Icon name="search" />
-            <span>Search</span>
+            <span>Search notes, tags, ideas…</span>
             <kbd>/</kbd>
           </Link>
           <div className="topbar-actions">
@@ -139,6 +157,30 @@ export function AppShell({ children }: { children?: ReactNode }) {
 
         <main className="content">{children ?? <Outlet />}</main>
       </div>
+
+      <nav className="bottom-nav" aria-label="Primary">
+        {bottomNavItems.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            onClick={() => setNavOpen(false)}
+            className={({ isActive }) =>
+              `bottom-nav-link ${isActive ? 'active' : ''}`
+            }
+          >
+            <Icon name={item.icon} size={20} />
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
+        <button
+          className="bottom-nav-link"
+          onClick={() => setNavOpen(true)}
+          aria-label="More navigation"
+        >
+          <Icon name="menu" size={20} />
+          <span>More</span>
+        </button>
+      </nav>
 
       <button
         className="fab"

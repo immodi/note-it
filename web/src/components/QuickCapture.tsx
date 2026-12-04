@@ -127,20 +127,30 @@ export function QuickCapture({ open, onClose }: QuickCaptureProps) {
           </label>
         )}
 
+        <div className="capture-types" role="group" aria-label="Note type">
+          {(
+            [
+              ['note', 'Note'],
+              ['idea', 'Idea'],
+              ['link', 'Link'],
+              ['daily_entry', 'Daily'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={`capture-type ${type === value ? 'active' : ''}`}
+              onClick={() => setType(value)}
+              aria-pressed={type === value}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
         <div className="capture-footer">
-          <select
-            className="select"
-            value={type}
-            onChange={(event) => setType(event.target.value as NoteType)}
-            aria-label="Note type"
-          >
-            <option value="note">Note</option>
-            <option value="idea">Idea</option>
-            <option value="link">Link</option>
-            <option value="daily_entry">Daily entry</option>
-          </select>
+          <span className="hint">Ctrl/⌘ + Enter</span>
           <div className="capture-actions">
-            <span className="hint">Ctrl/⌘ + Enter</span>
             <button
               className="btn btn-primary"
               onClick={() => void save()}

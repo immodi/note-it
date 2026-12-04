@@ -53,6 +53,7 @@ export function DailyLogPage() {
   return (
     <div className="page">
       <PageHeader
+        eyebrow="Journal"
         title="Daily Log"
         subtitle="A chronological record of days and thoughts."
         actions={

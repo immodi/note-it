@@ -45,6 +45,7 @@ export function TagsPage() {
   return (
     <div className="page">
       <PageHeader
+        eyebrow="Index"
         title="Tags"
         subtitle="A flexible way to gather related notes."
         actions={

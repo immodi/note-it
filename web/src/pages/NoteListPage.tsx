@@ -8,45 +8,58 @@ import { ResurfaceSection } from '../components/ResurfaceSection'
 
 const copy: Record<
   NoteView,
-  { title: string; subtitle: string; emptyTitle: string; emptyBody: string }
+  {
+    eyebrow: string
+    title: string
+    subtitle: string
+    emptyTitle: string
+    emptyBody: string
+  }
 > = {
   inbox: {
+    eyebrow: 'Capture',
     title: 'Inbox',
     subtitle: 'Fresh captures waiting for a home.',
     emptyTitle: 'The Inbox is clear',
     emptyBody: 'New thoughts land here. Capture one whenever it arrives.',
   },
   notes: {
+    eyebrow: 'Library',
     title: 'Notes',
     subtitle: 'Everything you have written, filed and unfiled.',
     emptyTitle: 'No notes yet',
     emptyBody: 'Your first note is one capture away.',
   },
   ideas: {
+    eyebrow: 'Incubator',
     title: 'Ideas',
     subtitle: 'Thoughts worth developing.',
     emptyTitle: 'No ideas yet',
     emptyBody: 'Capture an idea and give it room to grow.',
   },
   starred: {
+    eyebrow: 'Kept close',
     title: 'Starred',
     subtitle: 'The notes you want close at hand.',
     emptyTitle: 'Nothing starred',
     emptyBody: 'Star a note to keep it within reach.',
   },
   archive: {
+    eyebrow: 'Shelf',
     title: 'Archive',
     subtitle: 'Out of the way, but not gone.',
     emptyTitle: 'The archive is empty',
     emptyBody: 'Archive notes you are done with for now.',
   },
   trash: {
+    eyebrow: 'Removed',
     title: 'Trash',
     subtitle: 'Restore a note or delete it for good.',
     emptyTitle: 'Trash is empty',
     emptyBody: 'Deleted notes rest here until you decide.',
   },
   daily: {
+    eyebrow: 'Journal',
     title: 'Daily Log',
     subtitle: 'A chronological record.',
     emptyTitle: 'No daily entries',
@@ -62,6 +75,7 @@ export function NoteListPage({ view }: { view: NoteView }) {
   return (
     <div className="page">
       <PageHeader
+        eyebrow={page.eyebrow}
         title={page.title}
         subtitle={page.subtitle}
         actions={

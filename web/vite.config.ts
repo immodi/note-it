@@ -14,8 +14,8 @@ export default defineConfig({
         short_name: 'Noteit',
         description:
           'An offline-first home for notes, ideas, links, and daily thoughts.',
-        theme_color: '#1E2A2B',
-        background_color: '#F7F4EE',
+        theme_color: '#18211F',
+        background_color: '#F3EFE4',
         display: 'standalone',
         orientation: 'portrait-primary',
         start_url: '/',
