@@ -5,14 +5,23 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <path
-        android:fillColor="@android:color/transparent"
-        android:pathData="M32.9,75.1 V32.9 L66.7,75.1 V32.9"
-        android:strokeColor="#F3EFE4"
-        android:strokeWidth="7.6"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
-    <path
-        android:fillColor="#2F6B58"
-        android:pathData="M74.3,28.7 m-5.1,0 a5.1,5.1 0 1,0 10.2,0 a5.1,5.1 0 1,0 -10.2,0" />
+    <!-- Adaptive icons crop the outer edge. Keep the mark comfortably inside
+         the 66dp safe zone so launchers never clip it. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.55"
+        android:scaleY="0.55">
+
+        <path
+            android:fillColor="@android:color/transparent"
+            android:pathData="M32.9,75.1 V32.9 L66.7,75.1 V32.9"
+            android:strokeColor="#F3EFE4"
+            android:strokeWidth="7.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#2F6B58"
+            android:pathData="M74.3,28.7 m-5.1,0 a5.1,5.1 0 1,0 10.2,0 a5.1,5.1 0 1,0 -10.2,0" />
+    </group>
 </vector>
