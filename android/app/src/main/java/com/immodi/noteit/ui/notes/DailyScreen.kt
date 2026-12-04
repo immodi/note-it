@@ -1,15 +1,22 @@
 package com.immodi.noteit.ui.notes
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.immodi.noteit.data.model.NOTE_TYPE_DAILY
 import com.immodi.noteit.data.model.STAGE_FILED
 import com.immodi.noteit.data.model.addDays
@@ -72,34 +80,64 @@ fun DailyScreen(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Row(
+            ScreenHeader(
+                eyebrow = "Journal",
+                title = "Daily Log",
+                subtitle = "A chronological record of days and thoughts.",
+                actions = {
+                    Button(
+                        enabled = !busy,
+                        onClick = { newEntry() },
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        modifier = Modifier.height(36.dp),
+                    ) {
+                        Text(
+                            text = if (busy) "Creating…" else "New entry",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                },
+            )
+        }
+
+        item {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = MaterialTheme.shapes.large,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                TextButton(onClick = { selected = addDays(selected, -1) }) {
-                    Text("‹")
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = relativeDay(selected),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = formatDailyDate(selected),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                }
-                TextButton(onClick = { selected = addDays(selected, 1) }) {
-                    Text("›")
-                }
-                TextButton(onClick = { selected = localDateString() }) {
-                    Text("Today")
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    TextButton(onClick = { selected = addDays(selected, -1) }) {
+                        Text("‹", style = MaterialTheme.typography.headlineSmall)
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = relativeDay(selected).uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                letterSpacing = 1.2.sp,
+                            ),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = formatDailyDate(selected),
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                    }
+                    TextButton(onClick = { selected = addDays(selected, 1) }) {
+                        Text("›", style = MaterialTheme.typography.headlineSmall)
+                    }
+                    TextButton(onClick = { selected = localDateString() }) {
+                        Text("Today", style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }
@@ -115,12 +153,6 @@ fun DailyScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Button(
-                    enabled = !busy,
-                    onClick = { newEntry() },
-                ) {
-                    Text(if (busy) "Creating…" else "New entry")
-                }
             }
             error?.let {
                 Text(
@@ -135,8 +167,14 @@ fun DailyScreen(
         if (entries.isEmpty()) {
             item {
                 EmptyState(
+                    icon = Icons.Outlined.CalendarToday,
                     title = "Nothing recorded for this day",
                     body = "Daily entries are ordinary notes with a date attached.",
+                    action = {
+                        Button(onClick = { newEntry() }) {
+                            Text("Write an entry")
+                        }
+                    },
                 )
             }
         } else {
@@ -151,34 +189,54 @@ fun DailyScreen(
 
         if (days.isNotEmpty()) {
             item {
-                Text(
-                    text = "Recent days",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 14.dp),
-                )
+                Spacer(Modifier.size(4.dp))
             }
-            items(days, key = { it.first }) { (date, count) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+            item {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = MaterialTheme.shapes.large,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
-                    TextButton(onClick = { selected = date }) {
+                    Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = relativeDay(date),
-                            color = if (date == selected) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
+                            text = "RECENT DAYS",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                letterSpacing = 1.3.sp,
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Spacer(Modifier.height(8.dp))
+                        days.forEach { (date, count) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                TextButton(
+                                    onClick = { selected = date },
+                                    contentPadding = PaddingValues(horizontal = 0.dp),
+                                ) {
+                                    Text(
+                                        text = relativeDay(date),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = if (date == selected) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                    )
+                                }
+                                Text(
+                                    text = count.toString(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
-                    Text(
-                        text = count.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
         }

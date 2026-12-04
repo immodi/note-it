@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -39,11 +40,18 @@ class MainActivityTest {
     fun canCreateAccountAndCaptureNote() {
         val email = "android-test-${System.currentTimeMillis()}@example.com"
 
-        compose.onNodeWithTag("auth-toggle").performClick()
-        compose.onNodeWithText("Create your account").assertIsDisplayed()
-        compose.onNodeWithTag("auth-email").performTextInput(email)
-        compose.onNodeWithTag("auth-password").performTextInput("noteit-test-password")
-        compose.onNodeWithTag("auth-submit").assertIsEnabled().performClick()
+        compose.onNodeWithTag("auth-toggle").performScrollTo().performClick()
+        compose.onNodeWithText("Create your account")
+            .performScrollTo()
+            .assertIsDisplayed()
+        compose.onNodeWithTag("auth-email").performScrollTo().performTextInput(email)
+        compose.onNodeWithTag("auth-password")
+            .performScrollTo()
+            .performTextInput("noteit-test-password")
+        compose.onNodeWithTag("auth-submit")
+            .performScrollTo()
+            .assertIsEnabled()
+            .performClick()
 
         try {
             compose.waitUntil(20_000) {

@@ -56,9 +56,17 @@ fun SearchScreen(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item {
+            ScreenHeader(
+                eyebrow = "Find",
+                title = "Search",
+                subtitle = "Find a note by title, content, or tag.",
+                actions = { CountBadge(results.size, "result") },
+            )
+        }
         item {
             OutlinedTextField(
                 value = query,
@@ -68,6 +76,7 @@ fun SearchScreen(
                     Icon(Icons.Default.Search, contentDescription = null)
                 },
                 singleLine = true,
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

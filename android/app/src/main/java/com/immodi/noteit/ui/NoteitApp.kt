@@ -6,21 +6,35 @@ import android.net.Network
 import android.os.Handler
 import android.os.Looper
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Archive
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.outlined.Label
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Logout
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,11 +44,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -47,26 +66,59 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.immodi.noteit.data.model.AppSection
 import com.immodi.noteit.ui.auth.AuthScreen
+import com.immodi.noteit.ui.components.BrandMark
+import com.immodi.noteit.ui.components.StatusBarAppearance
 import com.immodi.noteit.ui.notes.DailyScreen
 import com.immodi.noteit.ui.notes.NoteEditorScreen
 import com.immodi.noteit.ui.notes.NotesListScreen
-import com.immodi.noteit.ui.notes.NotesUiState
 import com.immodi.noteit.ui.notes.NotesViewModel
 import com.immodi.noteit.ui.notes.QuickCaptureDialog
 import com.immodi.noteit.ui.notes.SearchScreen
 import com.immodi.noteit.ui.notes.SettingsScreen
 import com.immodi.noteit.ui.notes.TagNotesScreen
 import com.immodi.noteit.ui.notes.TagsScreen
+import com.immodi.noteit.ui.theme.Accent
+import com.immodi.noteit.ui.theme.Gold
+import com.immodi.noteit.ui.theme.Ink
+import com.immodi.noteit.ui.theme.Paper
 import kotlinx.coroutines.launch
+
+private data class NavEntry(
+    val section: AppSection,
+    val icon: ImageVector,
+)
+
+private val drawerSections = listOf(
+    NavEntry(AppSection.INBOX, Icons.Outlined.Inbox),
+    NavEntry(AppSection.NOTES, Icons.Outlined.Description),
+    NavEntry(AppSection.IDEAS, Icons.Outlined.Lightbulb),
+    NavEntry(AppSection.DAILY, Icons.Outlined.CalendarToday),
+    NavEntry(AppSection.TAGS, Icons.Outlined.Label),
+    NavEntry(AppSection.STARRED, Icons.Outlined.StarBorder),
+    NavEntry(AppSection.ARCHIVE, Icons.Outlined.Archive),
+    NavEntry(AppSection.TRASH, Icons.Outlined.DeleteOutline),
+)
+
+private val bottomSections = listOf(
+    NavEntry(AppSection.INBOX, Icons.Outlined.Inbox),
+    NavEntry(AppSection.NOTES, Icons.Outlined.Description),
+    NavEntry(AppSection.DAILY, Icons.Outlined.CalendarToday),
+    NavEntry(AppSection.TAGS, Icons.Outlined.Label),
+)
 
 @Composable
 fun NoteitApp() {
@@ -107,6 +159,13 @@ private fun NoteitMain(user: FirebaseUser, onSignOut: () -> Unit) {
     var showCapture by rememberSaveable { mutableStateOf(false) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    StatusBarAppearance(lightIcons = drawerState.isOpen)
+
+    fun openSection(target: AppSection) {
+        sectionName = target.name
+        selectedTagId = null
+        scope.launch { drawerState.close() }
+    }
 
     BackHandler(enabled = selectedNoteId != null) {
         selectedNoteId = null
@@ -131,96 +190,167 @@ private fun NoteitMain(user: FirebaseUser, onSignOut: () -> Unit) {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet {
+            ModalDrawerSheet(
+                modifier = Modifier.width(300.dp),
+                drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
+                drawerContainerColor = Ink,
+                drawerContentColor = Paper,
+            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .padding(horizontal = 12.dp, vertical = 20.dp),
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 14.dp, vertical = 22.dp),
                 ) {
-                    Text(
-                        text = "Noteit",
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.padding(horizontal = 14.dp),
-                    )
-                    Text(
-                        text = user.email.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                    )
-                    Spacer(Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        BrandMark(size = 36.dp, fontSize = 21.sp)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = "Noteit",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Paper,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = { scope.launch { drawerState.close() } }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = "Close navigation",
+                                tint = Paper.copy(alpha = 0.65f),
+                            )
+                        }
+                    }
 
-                    listOf(
-                        AppSection.INBOX,
-                        AppSection.NOTES,
-                        AppSection.IDEAS,
-                        AppSection.DAILY,
-                        AppSection.TAGS,
-                        AppSection.STARRED,
-                        AppSection.ARCHIVE,
-                        AppSection.TRASH,
-                    ).forEach { item ->
+                    Text(
+                        text = "PERSONAL KNOWLEDGE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Paper.copy(alpha = 0.38f),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                    )
+
+                    drawerSections.forEach { entry ->
                         NavigationDrawerItem(
-                            label = { Text(item.label) },
-                            selected = section == item && selectedTagId == null,
-                            onClick = {
-                                sectionName = item.name
-                                selectedTagId = null
-                                scope.launch { drawerState.close() }
+                            label = {
+                                Text(
+                                    text = entry.section.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
                             },
+                            icon = {
+                                Icon(
+                                    imageVector = entry.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            },
+                            selected = section == entry.section && selectedTagId == null,
+                            onClick = { openSection(entry.section) },
                             modifier = Modifier.padding(vertical = 1.dp),
+                            colors = NavigationDrawerItemDefaults.colors(
+                                selectedContainerColor = Color.White.copy(alpha = 0.09f),
+                                unselectedContainerColor = Color.Transparent,
+                                selectedTextColor = Paper,
+                                unselectedTextColor = Paper.copy(alpha = 0.64f),
+                                selectedIconColor = Color(0xFF9ADAC1),
+                                unselectedIconColor = Paper.copy(alpha = 0.5f),
+                            ),
                         )
                     }
 
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.size(16.dp))
+
+                    SyncPill(online = online, pending = state.pendingWrites, onDark = true)
+
                     NavigationDrawerItem(
-                        label = { Text(AppSection.SEARCH.label) },
-                        selected = section == AppSection.SEARCH,
-                        onClick = {
-                            sectionName = AppSection.SEARCH.name
-                            selectedTagId = null
-                            scope.launch { drawerState.close() }
+                        label = {
+                            Text(
+                                text = "Search",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
                         },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        selected = section == AppSection.SEARCH,
+                        onClick = { openSection(AppSection.SEARCH) },
+                        colors = drawerItemColors(),
                     )
                     NavigationDrawerItem(
-                        label = { Text(AppSection.SETTINGS.label) },
-                        selected = section == AppSection.SETTINGS,
-                        onClick = {
-                            sectionName = AppSection.SETTINGS.name
-                            selectedTagId = null
-                            scope.launch { drawerState.close() }
+                        label = {
+                            Text(
+                                text = "Settings",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
                         },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Settings,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
+                        selected = section == AppSection.SETTINGS,
+                        onClick = { openSection(AppSection.SETTINGS) },
+                        colors = drawerItemColors(),
                     )
 
-                    Spacer(Modifier.weight(1f))
+                    Spacer(Modifier.size(8.dp))
+
+                    Text(
+                        text = user.email.orEmpty(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Paper.copy(alpha = 0.52f),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
                     NavigationDrawerItem(
-                        label = { Text("Sign out") },
+                        label = {
+                            Text(
+                                text = "Sign out",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Logout,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        },
                         selected = false,
                         onClick = {
                             scope.launch { drawerState.close() }
                             onSignOut()
                         },
+                        modifier = Modifier.testTag("sign-out"),
+                        colors = drawerItemColors(),
                     )
                 }
             }
         },
     ) {
         Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
                     title = {
-                        Text(
-                            text = if (selectedTagId != null) {
-                                state.tags.firstOrNull { it.id == selectedTagId }?.name ?: "Tag"
-                            } else {
-                                section.label
-                            },
-                            style = MaterialTheme.typography.titleLarge,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            BrandMark(size = 30.dp, fontSize = 18.sp)
+                            Spacer(Modifier.width(9.dp))
+                            Text(
+                                text = "Noteit",
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                        }
                     },
                     navigationIcon = {
                         IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Default.Menu, contentDescription = "Open navigation")
+                            Icon(Icons.Outlined.Menu, contentDescription = "Open navigation")
                         }
                     },
                     actions = {
@@ -231,17 +361,68 @@ private fun NoteitMain(user: FirebaseUser, onSignOut: () -> Unit) {
                                 selectedTagId = null
                             },
                         ) {
-                            Icon(Icons.Default.Search, contentDescription = "Search")
+                            Icon(Icons.Outlined.Search, contentDescription = "Search")
                         }
                     },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                    ),
                 )
+            },
+            bottomBar = {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 0.dp,
+                ) {
+                    bottomSections.forEach { entry ->
+                        NavigationBarItem(
+                            selected = section == entry.section && selectedTagId == null,
+                            onClick = { openSection(entry.section) },
+                            icon = {
+                                Icon(
+                                    imageVector = entry.icon,
+                                    contentDescription = entry.section.label,
+                                )
+                            },
+                            label = { Text(entry.section.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
+                        )
+                    }
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = { scope.launch { drawerState.open() } },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Menu,
+                                contentDescription = "More navigation",
+                            )
+                        },
+                        label = { Text("More") },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                    )
+                }
             },
             floatingActionButton = {
                 FloatingActionButton(
                     onClick = { showCapture = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    shape = RoundedCornerShape(18.dp),
                     modifier = Modifier.testTag("capture-fab"),
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Quick capture")
+                    Icon(Icons.Outlined.Add, contentDescription = "Quick capture")
                 }
             },
         ) { innerPadding ->
@@ -321,23 +502,57 @@ private fun NoteitMain(user: FirebaseUser, onSignOut: () -> Unit) {
 }
 
 @Composable
-private fun SyncPill(online: Boolean, pending: Boolean) {
-    val (label, color) = when {
-        online && !pending -> "Synced" to MaterialTheme.colorScheme.primary
-        online && pending -> "Saving…" to MaterialTheme.colorScheme.tertiary
-        !online && pending -> "Pending" to MaterialTheme.colorScheme.tertiary
-        else -> "Offline" to MaterialTheme.colorScheme.error
+private fun drawerItemColors() = NavigationDrawerItemDefaults.colors(
+    selectedContainerColor = Color.White.copy(alpha = 0.09f),
+    unselectedContainerColor = Color.Transparent,
+    selectedTextColor = Paper,
+    unselectedTextColor = Paper.copy(alpha = 0.64f),
+    selectedIconColor = Color(0xFF9ADAC1),
+    unselectedIconColor = Paper.copy(alpha = 0.5f),
+)
+
+@Composable
+private fun SyncPill(online: Boolean, pending: Boolean, onDark: Boolean = false) {
+    val label: String
+    val color: Color
+    when {
+        online && !pending -> {
+            label = "Synced"
+            color = if (onDark) Color(0xFF9ADAC1) else MaterialTheme.colorScheme.primary
+        }
+        online && pending -> {
+            label = "Saving…"
+            color = if (onDark) Color(0xFFE5C37C) else MaterialTheme.colorScheme.tertiary
+        }
+        !online && pending -> {
+            label = "Pending"
+            color = if (onDark) Color(0xFFE5C37C) else MaterialTheme.colorScheme.tertiary
+        }
+        else -> {
+            label = "Offline"
+            color = if (onDark) Color(0xFFE7A29A) else MaterialTheme.colorScheme.error
+        }
     }
     Surface(
-        color = color.copy(alpha = 0.12f),
+        color = if (onDark) Color.White.copy(alpha = 0.06f) else color.copy(alpha = 0.12f),
         shape = MaterialTheme.shapes.small,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = color,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(6.dp)
+                    .background(color, RoundedCornerShape(50)),
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = color,
+            )
+        }
     }
 }
 

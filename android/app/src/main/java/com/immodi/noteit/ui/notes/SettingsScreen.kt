@@ -1,16 +1,21 @@
 package com.immodi.noteit.ui.notes
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,23 +49,25 @@ fun SettingsScreen(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Resurfacing",
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Text(
-                    text = "Show old Inbox notes after they have been sitting for a while. Dismissed suggestions stay quiet for seven days.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            ScreenHeader(
+                eyebrow = "Preferences",
+                title = "Settings",
+                subtitle = "A few quiet controls. Nothing more than needed.",
+            )
+        }
+
+        item {
+            SettingsCard(
+                title = "Resurfacing",
+                body = "Show old Inbox notes after they have been sitting for a while. Dismissed suggestions stay quiet for seven days.",
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OutlinedTextField(
@@ -72,6 +79,7 @@ fun SettingsScreen(
                         label = { Text("Days in Inbox") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.weight(1f),
                     )
                     Button(
@@ -85,6 +93,7 @@ fun SettingsScreen(
                             viewModel.updatePreferences(value)
                             saved = true
                         },
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
                     ) {
                         Text("Save")
                     }
@@ -107,40 +116,66 @@ fun SettingsScreen(
         }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SettingsCard(
+                title = "Account",
+                body = user.email.orEmpty(),
+            ) {
                 Text(
-                    text = "Account",
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Text(
-                    text = user.email.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                val providers = user.providerData.joinToString { it.providerId }
-                Text(
-                    text = "Sign-in methods: $providers",
+                    text = "Sign-in methods: ${
+                        user.providerData.joinToString { it.providerId }
+                    }",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TextButton(onClick = onSignOut) {
-                    Text("Log out")
+                Spacer(Modifier.height(4.dp))
+                TextButton(
+                    onClick = onSignOut,
+                    contentPadding = PaddingValues(horizontal = 0.dp),
+                ) {
+                    Text(
+                        text = "Log out",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
                 }
             }
         }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Data",
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Text(
-                    text = "Noteit has no account deletion. Your notes live in your own Firebase project and can be removed directly from Firestore if ever needed.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            SettingsCard(
+                title = "Data",
+                body = "Noteit has no account deletion. Your notes live in your own Firebase project and can be removed directly from Firestore if ever needed.",
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsCard(
+    title: String,
+    body: String,
+    content: @Composable ColumnScope.() -> Unit = {},
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        shape = MaterialTheme.shapes.large,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            content()
         }
     }
 }
