@@ -41,10 +41,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    return onAuthStateChanged(auth, (nextUser) => {
-      setUser(nextUser)
-      setLoading(false)
-    })
+    return onAuthStateChanged(
+      auth,
+      (nextUser) => {
+        setUser(nextUser)
+        setLoading(false)
+      },
+      (authError) => {
+        console.error('Firebase Auth is not ready', authError)
+        setLoading(false)
+      },
+    )
   }, [])
 
   const signInEmail = useCallback(async (email: string, password: string) => {

@@ -12,6 +12,13 @@ firebase/  Firestore rules and indexes
 docs/      Product specification and decisions
 ```
 
+## Status
+
+- Web: https://note-it.pages.dev
+- Firebase project: `noteit-immodi-1ce55` (Firestore in `eur3`)
+- Authentication still needs its one-time console initialization. See
+  [`docs/firebase-setup.md`](docs/firebase-setup.md).
+
 ## Firebase
 
 - Project: `noteit-immodi-1ce55`
