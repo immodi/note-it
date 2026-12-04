@@ -26,4 +26,17 @@ test('registers and captures an Inbox note', async ({ page }) => {
       name: 'A captured thought from Playwright',
     }),
   ).toBeVisible()
+
+  await page
+    .getByRole('heading', { name: 'A captured thought from Playwright' })
+    .click()
+  await expect(page).toHaveURL(/\/note\//)
+  await page.getByLabel('Title').fill('A titled thought')
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible({
+    timeout: 10_000,
+  })
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(
+    page.getByRole('heading', { name: 'A titled thought' }),
+  ).toBeVisible()
 })
