@@ -20,6 +20,9 @@ ui-debug.log
 # Wrangler
 .wrangler/
 
+# Local test artifacts
+artifacts/
+
 # Web
 web/coverage/
 web/playwright-report/
