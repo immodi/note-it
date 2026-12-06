@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
@@ -76,7 +75,6 @@ import com.immodi.noteit.data.model.AppSection
 import com.immodi.noteit.ui.auth.AuthScreen
 import com.immodi.noteit.ui.components.BrandMark
 import com.immodi.noteit.ui.components.StatusBarAppearance
-import com.immodi.noteit.ui.notes.DailyScreen
 import com.immodi.noteit.ui.notes.NoteEditorScreen
 import com.immodi.noteit.ui.notes.NotesListScreen
 import com.immodi.noteit.ui.notes.NotesViewModel
@@ -100,7 +98,6 @@ private val drawerSections = listOf(
     NavEntry(AppSection.INBOX, Icons.Outlined.Inbox),
     NavEntry(AppSection.NOTES, Icons.Outlined.Description),
     NavEntry(AppSection.IDEAS, Icons.Outlined.Lightbulb),
-    NavEntry(AppSection.DAILY, Icons.Outlined.CalendarToday),
     NavEntry(AppSection.TAGS, Icons.Outlined.Label),
     NavEntry(AppSection.STARRED, Icons.Outlined.StarBorder),
     NavEntry(AppSection.ARCHIVE, Icons.Outlined.Archive),
@@ -110,7 +107,7 @@ private val drawerSections = listOf(
 private val bottomSections = listOf(
     NavEntry(AppSection.INBOX, Icons.Outlined.Inbox),
     NavEntry(AppSection.NOTES, Icons.Outlined.Description),
-    NavEntry(AppSection.DAILY, Icons.Outlined.CalendarToday),
+    NavEntry(AppSection.IDEAS, Icons.Outlined.Lightbulb),
     NavEntry(AppSection.TAGS, Icons.Outlined.Label),
 )
 
@@ -445,13 +442,6 @@ private fun NoteitMain(user: FirebaseUser, onSignOut: () -> Unit) {
                         )
                     }
                 }
-
-                section == AppSection.DAILY -> DailyScreen(
-                    state = state,
-                    viewModel = viewModel,
-                    onOpenNote = { selectedNoteId = it },
-                    modifier = contentModifier,
-                )
 
                 section == AppSection.TAGS -> TagsScreen(
                     state = state,

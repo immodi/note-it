@@ -32,7 +32,6 @@ class ModelsTest {
         linkedNoteIds = linked,
         status = null,
         url = null,
-        dailyDate = null,
         stage = stage,
         isStarred = starred,
         deletedAt = deletedAt,

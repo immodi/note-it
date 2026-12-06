@@ -44,20 +44,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.immodi.noteit.data.model.AppSection
-import com.immodi.noteit.data.model.NOTE_TYPE_DAILY
 import com.immodi.noteit.data.model.NOTE_TYPE_IDEA
 import com.immodi.noteit.data.model.NOTE_TYPE_LINK
 import com.immodi.noteit.data.model.Note
 import com.immodi.noteit.data.model.Tag
 import com.immodi.noteit.data.model.forSection
-import com.immodi.noteit.data.model.formatDailyDate
 import com.immodi.noteit.data.model.formatTimestamp
 import com.immodi.noteit.data.model.resurfaceCandidates
 import com.immodi.noteit.ui.theme.Accent
 import com.immodi.noteit.ui.theme.Gold
 import com.immodi.noteit.ui.theme.GoldSoft
 import com.immodi.noteit.ui.theme.LinkBlue
-import com.immodi.noteit.ui.theme.Muted
 
 private data class SectionCopy(
     val eyebrow: String,
@@ -109,13 +106,6 @@ private fun copyFor(section: AppSection): SectionCopy = when (section) {
         emptyTitle = "Trash is empty",
         emptyBody = "Deleted notes rest here until you decide.",
         emptyIcon = Icons.Outlined.DeleteOutline,
-    )
-    AppSection.DAILY -> SectionCopy(
-        eyebrow = "Journal",
-        subtitle = "A chronological record.",
-        emptyTitle = "No daily entries",
-        emptyBody = "Start with today.",
-        emptyIcon = Icons.Outlined.Label,
     )
     else -> SectionCopy(
         eyebrow = "Noteit",
@@ -257,7 +247,6 @@ fun TagNotesScreen(
 private fun typeColor(type: String): Color = when (type) {
     NOTE_TYPE_IDEA -> Gold
     NOTE_TYPE_LINK -> LinkBlue
-    NOTE_TYPE_DAILY -> Muted
     else -> Accent
 }
 
@@ -269,10 +258,10 @@ fun NoteCard(
     onClick: () -> Unit,
 ) {
     val noteTags = tags.filter { note.tags.contains(it.id) }
-    val dateLabel = when {
-        showDeleted -> "Trashed ${formatTimestamp(note.deletedAt)}"
-        note.dailyDate != null -> formatDailyDate(note.dailyDate)
-        else -> "Edited ${formatTimestamp(note.updatedAt)}"
+    val dateLabel = if (showDeleted) {
+        "Trashed ${formatTimestamp(note.deletedAt)}"
+    } else {
+        "Edited ${formatTimestamp(note.updatedAt)}"
     }
     val excerpt = note.excerpt
     val title = note.displayTitle

@@ -2,14 +2,11 @@ package com.immodi.noteit.data.model
 
 import com.google.firebase.Timestamp
 import java.text.DateFormat
-import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 const val NOTE_TYPE_NOTE = "note"
 const val NOTE_TYPE_IDEA = "idea"
 const val NOTE_TYPE_LINK = "link"
-const val NOTE_TYPE_DAILY = "daily_entry"
 
 const val STAGE_INBOX = "inbox"
 const val STAGE_FILED = "filed"
@@ -28,7 +25,6 @@ data class Note(
     val linkedNoteIds: List<String>,
     val status: String?,
     val url: String?,
-    val dailyDate: String?,
     val stage: String,
     val isStarred: Boolean,
     val deletedAt: Timestamp?,
@@ -74,7 +70,6 @@ enum class AppSection(val label: String) {
     INBOX("Inbox"),
     NOTES("Notes"),
     IDEAS("Ideas"),
-    DAILY("Daily Log"),
     TAGS("Tags"),
     STARRED("Starred"),
     ARCHIVE("Archive"),
@@ -88,11 +83,6 @@ fun List<Note>.forSection(section: AppSection): List<Note> = when (section) {
     AppSection.NOTES -> filter { it.isActive }.sortedByDescending { it.updatedAt?.toDate()?.time ?: 0L }
     AppSection.IDEAS -> filter { it.type == NOTE_TYPE_IDEA && it.isActive }
         .sortedByDescending { it.updatedAt?.toDate()?.time ?: 0L }
-    AppSection.DAILY -> filter { it.type == NOTE_TYPE_DAILY && it.isActive }
-        .sortedWith(
-            compareByDescending<Note> { it.dailyDate ?: "" }
-                .thenByDescending { it.createdAt?.toDate()?.time ?: 0L },
-        )
     AppSection.STARRED -> filter { it.isStarred && it.isActive }
         .sortedByDescending { it.updatedAt?.toDate()?.time ?: 0L }
     AppSection.ARCHIVE -> filter { it.isArchived }
@@ -179,36 +169,7 @@ fun isValidTagName(name: String): Boolean {
         trimmed != ".."
 }
 
-fun localDateString(date: Date = Date()): String =
-    SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date)
-
-fun formatDailyDate(value: String?): String {
-    if (value.isNullOrBlank()) return "Undated"
-    return try {
-        val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(value)
-        if (parsed == null) value
-        else SimpleDateFormat("EEEE d MMMM yyyy", Locale.getDefault()).format(parsed)
-    } catch (_: Exception) {
-        value
-    }
-}
-
 fun formatTimestamp(value: Timestamp?): String {
-    val date = value?.toDate() ?: return "—"
+    val date = value?.toDate() ?: return "Just now"
     return DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(date)
-}
-
-fun relativeDay(value: String): String {
-    val today = localDateString()
-    return when (value) {
-        today -> "Today"
-        localDateString(Date(System.currentTimeMillis() - 86_400_000L)) -> "Yesterday"
-        localDateString(Date(System.currentTimeMillis() + 86_400_000L)) -> "Tomorrow"
-        else -> formatDailyDate(value)
-    }
-}
-
-fun addDays(value: String, days: Int): String {
-    val parsed = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(value) ?: return value
-    return localDateString(Date(parsed.time + days * 86_400_000L))
 }

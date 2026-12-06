@@ -4,7 +4,7 @@ import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.immodi.noteit.data.model.NOTE_TYPE_DAILY
+import com.google.firebase.firestore.MetadataChanges
 import com.immodi.noteit.data.model.NOTE_TYPE_NOTE
 import com.immodi.noteit.data.model.Note
 import com.immodi.noteit.data.model.Preferences
@@ -12,7 +12,6 @@ import com.immodi.noteit.data.model.STAGE_FILED
 import com.immodi.noteit.data.model.STAGE_INBOX
 import com.immodi.noteit.data.model.Tag
 import com.immodi.noteit.data.model.isValidTagName
-import com.immodi.noteit.data.model.localDateString
 import com.immodi.noteit.data.model.normalizeTagName
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -36,7 +35,7 @@ class NotesRepository(private val uid: String) {
     val cacheOnly: StateFlow<Set<String>> = cacheSources
 
     fun observeNotes(): Flow<List<Note>> = callbackFlow {
-        val registration = notes.addSnapshotListener { snapshot, error ->
+        val registration = notes.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             if (error != null) {
                 close(error)
                 return@addSnapshotListener
@@ -49,7 +48,7 @@ class NotesRepository(private val uid: String) {
     }
 
     fun observeTags(): Flow<List<Tag>> = callbackFlow {
-        val registration = tags.addSnapshotListener { snapshot, error ->
+        val registration = tags.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             if (error != null) {
                 close(error)
                 return@addSnapshotListener
@@ -62,7 +61,7 @@ class NotesRepository(private val uid: String) {
     }
 
     fun observePreferences(): Flow<Preferences> = callbackFlow {
-        val registration = preferences.addSnapshotListener { snapshot, error ->
+        val registration = preferences.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             if (error != null) {
                 close(error)
                 return@addSnapshotListener
@@ -83,11 +82,9 @@ class NotesRepository(private val uid: String) {
         content: String,
         type: String = NOTE_TYPE_NOTE,
         stage: String = STAGE_INBOX,
-        dailyDate: String? = null,
         url: String? = null,
     ): String {
         val id = UUID.randomUUID().toString()
-        val date = if (type == NOTE_TYPE_DAILY) (dailyDate ?: localDateString()) else dailyDate
         notes.document(id).set(
             mapOf<String, Any?>(
                 "title" to "",
@@ -97,7 +94,7 @@ class NotesRepository(private val uid: String) {
                 "linkedNoteIds" to emptyList<String>(),
                 "status" to null,
                 "url" to url,
-                "dailyDate" to date,
+                "dailyDate" to null,
                 "stage" to stage,
                 "isStarred" to false,
                 "deletedAt" to null,
@@ -111,9 +108,6 @@ class NotesRepository(private val uid: String) {
 
     suspend fun updateNote(id: String, fields: Map<String, Any?>) {
         val patch = fields.toMutableMap()
-        if (patch["type"] == NOTE_TYPE_DAILY && patch["dailyDate"] == null) {
-            patch["dailyDate"] = localDateString()
-        }
         patch["updatedAt"] = FieldValue.serverTimestamp()
         notes.document(id).update(patch)
     }
@@ -208,18 +202,18 @@ class NotesRepository(private val uid: String) {
         val created = document.getTimestamp("createdAt")
         val updated = document.getTimestamp("updatedAt")
         val localNow = Timestamp.now()
+        val rawType = data["type"] as? String ?: NOTE_TYPE_NOTE
         return Note(
             id = document.id,
             title = data["title"] as? String ?: "",
             content = data["content"] as? String ?: "",
-            type = data["type"] as? String ?: NOTE_TYPE_NOTE,
+            type = if (rawType == "daily_entry") NOTE_TYPE_NOTE else rawType,
             tags = (data["tags"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
             linkedNoteIds = (data["linkedNoteIds"] as? List<*>)
                 ?.filterIsInstance<String>()
                 .orEmpty(),
             status = data["status"] as? String,
             url = data["url"] as? String,
-            dailyDate = data["dailyDate"] as? String,
             stage = data["stage"] as? String ?: STAGE_FILED,
             isStarred = data["isStarred"] as? Boolean ?: false,
             deletedAt = document.getTimestamp("deletedAt"),

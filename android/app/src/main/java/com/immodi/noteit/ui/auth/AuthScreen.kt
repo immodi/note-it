@@ -63,11 +63,13 @@ fun AuthScreen(auth: FirebaseAuth) {
     var createMode by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var info by remember { mutableStateOf<String?>(null) }
 
     fun submit() {
         if (busy) return
         busy = true
         error = null
+        info = null
         scope.launch {
             try {
                 if (createMode) {
@@ -77,6 +79,28 @@ fun AuthScreen(auth: FirebaseAuth) {
                 }
             } catch (exception: Exception) {
                 error = exception.message ?: "Authentication failed."
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun resetPassword() {
+        if (busy) return
+        val target = email.trim()
+        if (target.isBlank()) {
+            error = "Enter your email first."
+            return
+        }
+        busy = true
+        error = null
+        info = null
+        scope.launch {
+            try {
+                auth.sendPasswordResetEmail(target).await()
+                info = "Password reset email sent to $target."
+            } catch (exception: Exception) {
+                error = exception.message ?: "Could not send the reset email."
             } finally {
                 busy = false
             }
@@ -139,7 +163,7 @@ fun AuthScreen(auth: FirebaseAuth) {
                     )
 
                     Text(
-                        text = "A calm place for notes, ideas, links, and daily thoughts. It works offline and keeps both of your devices in step.",
+                        text = "A calm place for notes, ideas, and links. It works offline and keeps both of your devices in step.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Paper.copy(alpha = 0.7f),
                     )
@@ -192,10 +216,32 @@ fun AuthScreen(auth: FirebaseAuth) {
                         .testTag("auth-password"),
                 )
 
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(
+                        enabled = !busy,
+                        onClick = { resetPassword() },
+                    ) {
+                        Text(
+                            text = "Forgot password?",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+
                 error?.let {
                     Text(
                         text = it,
                         color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                info?.let {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -261,6 +307,7 @@ fun AuthScreen(auth: FirebaseAuth) {
                     onClick = {
                         createMode = !createMode
                         error = null
+                        info = null
                     },
                     modifier = Modifier
                         .fillMaxWidth()

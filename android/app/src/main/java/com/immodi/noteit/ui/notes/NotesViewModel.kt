@@ -57,7 +57,6 @@ class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
         content: String,
         type: String = NOTE_TYPE_NOTE,
         stage: String = STAGE_INBOX,
-        dailyDate: String? = null,
         url: String? = null,
         onCreated: (String) -> Unit = {},
         onError: (String) -> Unit = {},
@@ -68,7 +67,6 @@ class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
                     content = content,
                     type = type,
                     stage = stage,
-                    dailyDate = dailyDate,
                     url = url,
                 )
                 onCreated(id)

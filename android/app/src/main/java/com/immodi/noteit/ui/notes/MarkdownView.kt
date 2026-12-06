@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.res.ResourcesCompat
+import com.immodi.noteit.R
 import io.noties.markwon.Markwon
 
 @Composable
@@ -21,6 +23,7 @@ fun MarkdownView(markdown: String, modifier: Modifier = Modifier) {
         factory = { ctx ->
             TextView(ctx).apply {
                 setTextColor(textColor)
+                typeface = ResourcesCompat.getFont(ctx, R.font.manrope)
                 textSize = 17f
                 setLineSpacing(0f, 1.18f)
                 linksClickable = true

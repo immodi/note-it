@@ -23,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.immodi.noteit.data.model.NOTE_TYPE_DAILY
 import com.immodi.noteit.data.model.NOTE_TYPE_IDEA
 import com.immodi.noteit.data.model.NOTE_TYPE_LINK
 import com.immodi.noteit.data.model.NOTE_TYPE_NOTE
@@ -107,11 +106,6 @@ fun SearchScreen(
                         selected = type == NOTE_TYPE_LINK,
                         onClick = { type = NOTE_TYPE_LINK },
                         label = { Text("Links") },
-                    )
-                    FilterChip(
-                        selected = type == NOTE_TYPE_DAILY,
-                        onClick = { type = NOTE_TYPE_DAILY },
-                        label = { Text("Daily") },
                     )
                 }
                 Row(

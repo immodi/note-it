@@ -9,12 +9,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import com.immodi.noteit.ui.theme.Accent
 import com.immodi.noteit.ui.theme.Ink
+import com.immodi.noteit.ui.theme.Manrope
 import com.immodi.noteit.ui.theme.Paper
 
 @Composable
@@ -28,8 +28,8 @@ fun BrandMark(size: Dp, fontSize: TextUnit) {
         Text(
             text = "N",
             color = Paper,
-            fontFamily = FontFamily.Serif,
-            fontWeight = FontWeight.SemiBold,
+            fontFamily = Manrope,
+            fontWeight = FontWeight.Bold,
             fontSize = fontSize,
         )
         Box(

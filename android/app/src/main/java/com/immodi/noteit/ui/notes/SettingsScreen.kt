@@ -23,13 +23,21 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.google.firebase.auth.EmailAuthProvider
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.immodi.noteit.auth.linkWithGoogle
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 @Composable
 fun SettingsScreen(
@@ -39,12 +47,73 @@ fun SettingsScreen(
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val auth = remember { FirebaseAuth.getInstance() }
     var days by rememberSaveable { mutableStateOf(state.preferences.resurfaceDays.toString()) }
     var saved by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var googleLinked by remember(user.uid) {
+        mutableStateOf(user.providerData.any { it.providerId == "google.com" })
+    }
+    var passwordLinked by remember(user.uid) {
+        mutableStateOf(user.providerData.any { it.providerId == "password" })
+    }
+    var newPassword by rememberSaveable { mutableStateOf("") }
+    var linkMessage by remember { mutableStateOf<String?>(null) }
+    var linkError by remember { mutableStateOf<String?>(null) }
+    var linking by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.preferences.resurfaceDays) {
         days = state.preferences.resurfaceDays.toString()
+    }
+
+    fun connectGoogle() {
+        if (linking) return
+        linking = true
+        linkError = null
+        linkMessage = null
+        scope.launch {
+            try {
+                linkWithGoogle(context, auth)
+                googleLinked = true
+                linkMessage = "Google sign-in is now linked."
+            } catch (exception: Exception) {
+                linkError = exception.message ?: "Could not link Google."
+            } finally {
+                linking = false
+            }
+        }
+    }
+
+    fun connectPassword() {
+        if (linking) return
+        val email = user.email
+        if (email.isNullOrBlank()) {
+            linkError = "This account has no email address."
+            return
+        }
+        if (newPassword.length < 6) {
+            linkError = "Use at least 6 characters."
+            return
+        }
+        linking = true
+        linkError = null
+        linkMessage = null
+        scope.launch {
+            try {
+                val credential = EmailAuthProvider.getCredential(email, newPassword)
+                val current = auth.currentUser ?: error("You must be signed in.")
+                current.linkWithCredential(credential).await()
+                passwordLinked = true
+                newPassword = ""
+                linkMessage = "Password sign-in is now linked."
+            } catch (exception: Exception) {
+                linkError = exception.message ?: "Could not link password."
+            } finally {
+                linking = false
+            }
+        }
     }
 
     LazyColumn(
@@ -120,13 +189,73 @@ fun SettingsScreen(
                 title = "Account",
                 body = user.email.orEmpty(),
             ) {
-                Text(
-                    text = "Sign-in methods: ${
-                        user.providerData.joinToString { it.providerId }
-                    }",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                AccountLinkRow(
+                    label = "Google",
+                    linked = googleLinked,
+                    actionLabel = "Link Google",
+                    enabled = !linking,
+                    onLink = { connectGoogle() },
                 )
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Email and password",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = if (passwordLinked) "Linked" else "Not linked",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (!passwordLinked) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            OutlinedTextField(
+                                value = newPassword,
+                                onValueChange = { newPassword = it },
+                                label = { Text("New password") },
+                                singleLine = true,
+                                visualTransformation = PasswordVisualTransformation(),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Password,
+                                ),
+                                shape = MaterialTheme.shapes.medium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                enabled = !linking && newPassword.length >= 6,
+                                onClick = { connectPassword() },
+                            ) {
+                                Text("Link password")
+                            }
+                        }
+                    }
+                }
+
+                linkMessage?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                linkError?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+
                 Spacer(Modifier.height(4.dp))
                 TextButton(
                     onClick = onSignOut,
@@ -146,6 +275,41 @@ fun SettingsScreen(
                 title = "Data",
                 body = "Noteit has no account deletion. Your notes live in your own Firebase project and can be removed directly from Firestore if ever needed.",
             )
+        }
+    }
+}
+
+@Composable
+private fun AccountLinkRow(
+    label: String,
+    linked: Boolean,
+    actionLabel: String,
+    enabled: Boolean,
+    onLink: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = if (linked) "Linked" else "Not linked",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (!linked) {
+            TextButton(
+                enabled = enabled,
+                onClick = onLink,
+            ) {
+                Text(actionLabel)
+            }
         }
     }
 }

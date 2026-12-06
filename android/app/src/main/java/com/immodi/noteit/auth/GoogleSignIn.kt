@@ -20,7 +20,7 @@ object GoogleAuthConfig {
         "795269764522-a0hr3stp9s2tjulus0a613uin2r289i4.apps.googleusercontent.com"
 }
 
-suspend fun signInWithGoogle(context: Context, auth: FirebaseAuth) {
+private suspend fun googleIdToken(context: Context): String {
     val clientId = GoogleAuthConfig.WEB_CLIENT_ID
     check(clientId.isNotBlank()) {
         "Google sign-in is not configured yet. Add the web client ID first."
@@ -42,13 +42,21 @@ suspend fun signInWithGoogle(context: Context, auth: FirebaseAuth) {
         credential is CustomCredential &&
         credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
     ) {
-        val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
-        val firebaseCredential = GoogleAuthProvider.getCredential(
-            googleCredential.idToken,
-            null,
-        )
-        auth.signInWithCredential(firebaseCredential).await()
-    } else {
-        error("Google sign-in did not return an ID token.")
+        return GoogleIdTokenCredential.createFrom(credential.data).idToken
     }
+    error("Google sign-in did not return an ID token.")
+}
+
+private fun firebaseGoogleCredential(idToken: String) =
+    GoogleAuthProvider.getCredential(idToken, null)
+
+suspend fun signInWithGoogle(context: Context, auth: FirebaseAuth) {
+    val idToken = googleIdToken(context)
+    auth.signInWithCredential(firebaseGoogleCredential(idToken)).await()
+}
+
+suspend fun linkWithGoogle(context: Context, auth: FirebaseAuth) {
+    val idToken = googleIdToken(context)
+    val current = auth.currentUser ?: error("You must be signed in.")
+    current.linkWithCredential(firebaseGoogleCredential(idToken)).await()
 }

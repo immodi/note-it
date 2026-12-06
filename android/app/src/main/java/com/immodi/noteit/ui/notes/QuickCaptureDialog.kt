@@ -34,12 +34,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.immodi.noteit.data.model.NOTE_TYPE_DAILY
 import com.immodi.noteit.data.model.NOTE_TYPE_IDEA
 import com.immodi.noteit.data.model.NOTE_TYPE_LINK
 import com.immodi.noteit.data.model.NOTE_TYPE_NOTE
 import com.immodi.noteit.data.model.STAGE_INBOX
-import com.immodi.noteit.data.model.localDateString
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,7 +48,6 @@ fun QuickCaptureDialog(
     var content by rememberSaveable { mutableStateOf("") }
     var type by rememberSaveable { mutableStateOf(NOTE_TYPE_NOTE) }
     var url by rememberSaveable { mutableStateOf("") }
-    var dailyDate by rememberSaveable { mutableStateOf(localDateString()) }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -67,7 +64,6 @@ fun QuickCaptureDialog(
             content = content.trim(),
             type = type,
             stage = STAGE_INBOX,
-            dailyDate = if (type == NOTE_TYPE_DAILY) dailyDate else null,
             url = if (type == NOTE_TYPE_LINK) url.trim().ifBlank { null } else null,
             onCreated = {
                 saving = false
@@ -141,7 +137,6 @@ fun QuickCaptureDialog(
                     NOTE_TYPE_NOTE to "Note",
                     NOTE_TYPE_IDEA to "Idea",
                     NOTE_TYPE_LINK to "Link",
-                    NOTE_TYPE_DAILY to "Daily",
                 ).forEach { (value, label) ->
                     FilterChip(
                         selected = type == value,
@@ -158,17 +153,6 @@ fun QuickCaptureDialog(
                     label = { Text("URL") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            if (type == NOTE_TYPE_DAILY) {
-                OutlinedTextField(
-                    value = dailyDate,
-                    onValueChange = { dailyDate = it },
-                    label = { Text("Date (YYYY-MM-DD)") },
-                    singleLine = true,
                     shape = MaterialTheme.shapes.medium,
                     modifier = Modifier.fillMaxWidth(),
                 )

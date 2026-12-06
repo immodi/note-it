@@ -57,14 +57,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import com.immodi.noteit.data.model.NOTE_TYPE_DAILY
 import com.immodi.noteit.data.model.NOTE_TYPE_IDEA
 import com.immodi.noteit.data.model.NOTE_TYPE_LINK
 import com.immodi.noteit.data.model.NOTE_TYPE_NOTE
@@ -76,9 +74,7 @@ import com.immodi.noteit.data.model.STATUS_ARCHIVED
 import com.immodi.noteit.data.model.STATUS_DEVELOPING
 import com.immodi.noteit.data.model.Tag
 import com.immodi.noteit.data.model.backlinks
-import com.immodi.noteit.data.model.formatDailyDate
 import com.immodi.noteit.data.model.formatTimestamp
-import com.immodi.noteit.data.model.localDateString
 import com.immodi.noteit.data.model.normalizeTagName
 import kotlinx.coroutines.delay
 
@@ -90,7 +86,6 @@ private data class EditorSnapshot(
     val tags: List<String>,
     val linkedIds: List<String>,
     val url: String,
-    val dailyDate: String,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -110,11 +105,6 @@ fun NoteEditorScreen(
     var tagIds by remember(note.id) { mutableStateOf(note.tags) }
     var linkedIds by remember(note.id) { mutableStateOf(note.linkedNoteIds) }
     var url by remember(note.id) { mutableStateOf(note.url.orEmpty()) }
-    var dailyDate by remember(note.id) {
-        mutableStateOf(
-            note.dailyDate ?: if (note.type == NOTE_TYPE_DAILY) localDateString() else "",
-        )
-    }
     var preview by remember(note.id) { mutableStateOf(false) }
     var saveLabel by remember(note.id) { mutableStateOf("Auto-saves") }
     var error by remember(note.id) { mutableStateOf<String?>(null) }
@@ -144,8 +134,6 @@ fun NoteEditorScreen(
                 tags = note.tags,
                 linkedIds = note.linkedNoteIds,
                 url = note.url.orEmpty(),
-                dailyDate = note.dailyDate
-                    ?: if (note.type == NOTE_TYPE_DAILY) localDateString() else "",
             ),
         )
     }
@@ -154,12 +142,8 @@ fun NoteEditorScreen(
         if (note.isInbox) viewModel.markResurfaced(note.id)
     }
 
-    LaunchedEffect(title, content, type, status, tagIds, linkedIds, url, dailyDate) {
+    LaunchedEffect(title, content, type, status, tagIds, linkedIds, url) {
         if (trashed) return@LaunchedEffect
-        if (type == NOTE_TYPE_DAILY && dailyDate.isBlank()) {
-            dailyDate = localDateString()
-            return@LaunchedEffect
-        }
         val current = EditorSnapshot(
             title = title,
             content = content,
@@ -168,7 +152,6 @@ fun NoteEditorScreen(
             tags = tagIds,
             linkedIds = linkedIds,
             url = url,
-            dailyDate = dailyDate,
         )
         if (current == lastSaved) return@LaunchedEffect
         saveLabel = "Unsaved changes"
@@ -184,7 +167,6 @@ fun NoteEditorScreen(
                 "tags" to tagIds,
                 "linkedNoteIds" to linkedIds,
                 "url" to url.trim().ifBlank { null },
-                "dailyDate" to dailyDate.ifBlank { null },
             ),
             onDone = {
                 lastSaved = current
@@ -390,16 +372,12 @@ fun NoteEditorScreen(
                         NOTE_TYPE_NOTE to "Note",
                         NOTE_TYPE_IDEA to "Idea",
                         NOTE_TYPE_LINK to "Link",
-                        NOTE_TYPE_DAILY to "Daily",
                     ).forEach { (value, label) ->
                         FilterChip(
                             selected = type == value,
                             enabled = !trashed,
                             onClick = {
                                 type = value
-                                if (value == NOTE_TYPE_DAILY && dailyDate.isBlank()) {
-                                    dailyDate = localDateString()
-                                }
                             },
                             label = { Text(label) },
                         )
@@ -416,23 +394,6 @@ fun NoteEditorScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         shape = MaterialTheme.shapes.medium,
                         modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                if (type == NOTE_TYPE_DAILY) {
-                    OutlinedTextField(
-                        value = dailyDate,
-                        onValueChange = { dailyDate = it },
-                        label = { Text("Date (YYYY-MM-DD)") },
-                        singleLine = true,
-                        enabled = !trashed,
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    Text(
-                        text = formatDailyDate(dailyDate),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
 
@@ -458,7 +419,6 @@ fun NoteEditorScreen(
                     )
                 } else {
                     val contentStyle = MaterialTheme.typography.bodyLarge.copy(
-                        fontFamily = FontFamily.Serif,
                         fontSize = 18.sp,
                         lineHeight = 30.sp,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -642,7 +602,6 @@ fun NoteEditorScreen(
             DetailRow("Created", formatTimestamp(note.createdAt))
             DetailRow("Modified", formatTimestamp(note.updatedAt))
             DetailRow("Stage", note.stage)
-            note.dailyDate?.let { DetailRow("Date", formatDailyDate(it)) }
         }
 
         Spacer(Modifier.height(24.dp))
