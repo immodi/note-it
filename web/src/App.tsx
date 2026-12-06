@@ -40,7 +40,7 @@ function PublicOnly({ children }: { children: React.ReactNode }) {
       </div>
     )
   }
-  if (user) return <Navigate to="/inbox" replace />
+  if (user) return <Navigate to="/notes" replace />
   return <>{children}</>
 }
 
@@ -76,10 +76,8 @@ export default function App() {
             />
 
             <Route element={<ProtectedShell />}>
-              <Route index element={<Navigate to="/inbox" replace />} />
-              <Route path="/inbox" element={<NoteListPage view="inbox" />} />
+              <Route index element={<Navigate to="/notes" replace />} />
               <Route path="/notes" element={<NoteListPage view="notes" />} />
-              <Route path="/ideas" element={<NoteListPage view="ideas" />} />
               <Route path="/tags" element={<TagsPage />} />
               <Route path="/tags/:tagId" element={<TagPage />} />
               <Route
@@ -96,7 +94,7 @@ export default function App() {
               <Route path="/settings" element={<SettingsPage />} />
             </Route>
 
-            <Route path="*" element={<Navigate to="/inbox" replace />} />
+            <Route path="*" element={<Navigate to="/notes" replace />} />
           </Routes>
         </BrowserRouter>
       </NotesProvider>

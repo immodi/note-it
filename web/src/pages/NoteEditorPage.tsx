@@ -8,12 +8,10 @@ import {
   backlinks,
   forwardLinks,
   isArchived,
-  isInbox,
   isTrashed,
   noteTitle,
   tagIdForName,
 } from '../domain/notes'
-import type { IdeaStatus, NoteType } from '../domain/types'
 import { formatTimestamp } from '../lib/dates'
 import { tagColor } from '../lib/tagColor'
 
@@ -48,18 +46,14 @@ export function NoteEditorPage() {
     trashNote,
     restoreNote,
     deleteNotePermanently,
-    markResurfaced,
     createTag,
   } = useNotes()
   const note = notesById.get(id)
 
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
-  const [type, setType] = useState<NoteType>('note')
-  const [status, setStatus] = useState<IdeaStatus | null>(null)
   const [tagIds, setTagIds] = useState<string[]>([])
   const [linkedIds, setLinkedIds] = useState<string[]>([])
-  const [url, setUrl] = useState('')
   const [tagInput, setTagInput] = useState('')
   const [preview, setPreview] = useState(false)
   const [saveState, setSaveState] = useState<SaveState>('idle')
@@ -69,7 +63,6 @@ export function NoteEditorPage() {
 
   const trashed = note ? isTrashed(note) : false
   const archived = note ? isArchived(note) : false
-  const inbox = note ? isInbox(note) : false
 
   useEffect(() => {
     if (!note) return
@@ -77,45 +70,26 @@ export function NoteEditorPage() {
     hydratedId.current = note.id
     setTitle(note.title)
     setContent(note.content)
-    setType(note.type)
-    setStatus(note.status)
     setTagIds(note.tags)
     setLinkedIds(note.linkedNoteIds)
-    setUrl(note.url ?? '')
     setPreview(false)
     setSaveState('idle')
     setError(null)
     savedSnapshot.current = JSON.stringify({
       title: note.title,
       content: note.content,
-      type: note.type,
-      status: note.status,
       tags: note.tags,
       linkedNoteIds: note.linkedNoteIds,
-      url: note.url ?? '',
     })
   }, [note])
-
-  const noteId = note?.id
-  const noteStage = note?.stage
-
-  useEffect(() => {
-    if (!noteId || trashed) return
-    if (noteStage === 'inbox') {
-      void markResurfaced(noteId)
-    }
-  }, [markResurfaced, noteId, noteStage, trashed])
 
   useEffect(() => {
     if (!note || trashed) return
     const snapshot = JSON.stringify({
       title,
       content,
-      type,
-      status,
       tags: tagIds,
       linkedNoteIds: linkedIds,
-      url,
     })
     if (snapshot === savedSnapshot.current) return
 
@@ -126,11 +100,8 @@ export function NoteEditorPage() {
         await updateNote(note.id, {
           title,
           content,
-          type,
-          status,
           tags: tagIds,
           linkedNoteIds: linkedIds,
-          url: url.trim() || null,
         })
         savedSnapshot.current = snapshot
         setSaveState('saved')
@@ -147,13 +118,10 @@ export function NoteEditorPage() {
     content,
     linkedIds,
     note,
-    status,
     tagIds,
     title,
     trashed,
-    type,
     updateNote,
-    url,
   ])
 
   const backlinkNotes = useMemo(
@@ -235,10 +203,6 @@ export function NoteEditorPage() {
     await setStage(currentNote.id, archived ? 'filed' : 'archived')
   }
 
-  async function fileNote() {
-    await setStage(currentNote.id, 'filed')
-  }
-
   return (
     <div className="editor-page">
       <div className="editor-topbar">
@@ -264,14 +228,6 @@ export function NoteEditorPage() {
           </button>
           {!trashed && (
             <>
-              {inbox && (
-                <button
-                  className="btn btn-small btn-outline"
-                  onClick={() => void fileNote()}
-                >
-                  File
-                </button>
-              )}
               <button
                 className="btn btn-small btn-outline"
                 onClick={() => void toggleArchive()}
@@ -324,32 +280,6 @@ export function NoteEditorPage() {
           />
 
           <div className="editor-toolbar">
-            <div className="editor-toolbar-left">
-              <select
-                className="select"
-                value={type}
-                onChange={(event) => {
-                  setType(event.target.value as NoteType)
-                }}
-                aria-label="Note type"
-                disabled={trashed}
-              >
-                <option value="note">Note</option>
-                <option value="idea">Idea</option>
-                <option value="link">Link</option>
-              </select>
-              {type === 'link' && (
-                <input
-                  className="input compact url-input"
-                  type="url"
-                  value={url}
-                  onChange={(event) => setUrl(event.target.value)}
-                  placeholder="https://"
-                  aria-label="URL"
-                  disabled={trashed}
-                />
-              )}
-            </div>
             <div className="segmented">
               <button
                 className={preview ? '' : 'active'}
@@ -385,13 +315,6 @@ export function NoteEditorPage() {
               disabled={trashed}
               spellCheck
             />
-          )}
-
-          {type === 'link' && url.trim() && (
-            <a className="link-out" href={url} target="_blank" rel="noreferrer">
-              <Icon name="link" size={15} />
-              {url}
-            </a>
           )}
         </article>
 
@@ -469,28 +392,6 @@ export function NoteEditorPage() {
           </section>
 
           <section className="side-section">
-            <h3>Status</h3>
-            <select
-              className="select full"
-              value={status ?? ''}
-              onChange={(event) =>
-                setStatus(
-                  event.target.value
-                    ? (event.target.value as IdeaStatus)
-                    : null,
-                )
-              }
-              disabled={trashed}
-            >
-              <option value="">None</option>
-              <option value="developing">Developing</option>
-              <option value="active">Active</option>
-              <option value="archived">Archived</option>
-            </select>
-            {inbox && <p className="muted small">This note is still in the Inbox.</p>}
-          </section>
-
-          <section className="side-section">
             <h3>Linked notes</h3>
             {linkedNotes.length === 0 ? (
               <p className="muted small">No outgoing links.</p>
@@ -557,10 +458,6 @@ export function NoteEditorPage() {
               <div>
                 <dt>Modified</dt>
                 <dd>{formatTimestamp(note.updatedAt)}</dd>
-              </div>
-              <div>
-                <dt>Stage</dt>
-                <dd>{note.stage}</dd>
               </div>
             </dl>
           </section>

@@ -6,34 +6,27 @@ import {
   filterView,
   isActive,
   isArchived,
-  isInbox,
   isTrashed,
   isValidTagName,
   normalizeTagName,
   noteTitle,
-  resurfaceCandidates,
   searchNotes,
   tagCounts,
 } from './notes'
 import type { NoteDoc, TagDoc } from './types'
 
 const now = 1_800_000_000_000
-const day = 86_400_000
 
 function note(overrides: Partial<NoteDoc> = {}): NoteDoc {
   return {
     id: 'note-1',
     title: '',
     content: '',
-    type: 'note',
     tags: [],
     linkedNoteIds: [],
-    status: null,
-    url: null,
-    stage: 'inbox',
+    stage: 'filed',
     isStarred: false,
     deletedAt: null,
-    resurfacedAt: null,
     createdAt: Timestamp.fromMillis(now),
     updatedAt: Timestamp.fromMillis(now),
     ...overrides,
@@ -45,28 +38,24 @@ function tag(id: string, name: string): TagDoc {
 }
 
 describe('note state predicates', () => {
-  it('treats inbox, filed, and archived as mutually exclusive active states', () => {
-    expect(isInbox(note({ stage: 'inbox' }))).toBe(true)
-    expect(isInbox(note({ stage: 'filed' }))).toBe(false)
+  it('treats filed and archived as mutually exclusive active states', () => {
     expect(isArchived(note({ stage: 'archived' }))).toBe(true)
     expect(isActive(note({ stage: 'archived' }))).toBe(false)
     expect(isActive(note({ stage: 'filed' }))).toBe(true)
   })
 
-  it('treats trashed notes as neither active nor inbox', () => {
+  it('treats trashed notes as not active', () => {
     const trashed = note({
-      stage: 'inbox',
+      stage: 'filed',
       deletedAt: Timestamp.fromMillis(now),
     })
     expect(isTrashed(trashed)).toBe(true)
-    expect(isInbox(trashed)).toBe(false)
     expect(isActive(trashed)).toBe(false)
   })
 })
 
 describe('filterView', () => {
   const notes = [
-    note({ id: 'inbox', stage: 'inbox', title: 'Inbox' }),
     note({ id: 'filed', stage: 'filed', title: 'Filed' }),
     note({
       id: 'archived',
@@ -79,26 +68,19 @@ describe('filterView', () => {
       title: 'Trashed',
       deletedAt: Timestamp.fromMillis(now),
     }),
-    note({ id: 'idea', stage: 'filed', type: 'idea', title: 'Idea' }),
-    note({ id: 'starred', stage: 'inbox', isStarred: true, title: 'Starred' }),
+    note({ id: 'starred', stage: 'filed', isStarred: true, title: 'Starred' }),
   ]
 
-  it('returns inbox items only', () => {
-    expect(
-      filterView(notes, 'inbox')
-        .map((item) => item.id)
-        .sort(),
-    ).toEqual(['inbox', 'starred'])
-  })
-
-  it('includes inbox and filed notes in the notes view', () => {
+  it('returns active notes in the notes view', () => {
     expect(
       filterView(notes, 'notes').map((item) => item.id).sort(),
-    ).toEqual(['filed', 'idea', 'inbox', 'starred'])
+    ).toEqual(['filed', 'starred'])
   })
 
-  it('returns only ideas in the ideas view', () => {
-    expect(filterView(notes, 'ideas').map((item) => item.id)).toEqual(['idea'])
+  it('returns starred notes that are not archived or trashed', () => {
+    expect(filterView(notes, 'starred').map((item) => item.id)).toEqual([
+      'starred',
+    ])
   })
 
   it('returns archived and trashed views separately', () => {
@@ -108,38 +90,6 @@ describe('filterView', () => {
     expect(filterView(notes, 'trash').map((item) => item.id)).toEqual([
       'trashed',
     ])
-  })
-})
-
-describe('resurfaceCandidates', () => {
-  it('selects old inbox notes and respects the cooldown', () => {
-    const old = note({
-      id: 'old',
-      createdAt: Timestamp.fromMillis(now - 20 * day),
-    })
-    const recent = note({
-      id: 'recent',
-      createdAt: Timestamp.fromMillis(now - 2 * day),
-    })
-    const recentlySurfaced = note({
-      id: 'surfaced',
-      createdAt: Timestamp.fromMillis(now - 30 * day),
-      resurfacedAt: Timestamp.fromMillis(now - 1 * day),
-    })
-    const filed = note({
-      id: 'filed',
-      stage: 'filed',
-      createdAt: Timestamp.fromMillis(now - 30 * day),
-    })
-
-    expect(
-      resurfaceCandidates(
-        [old, recent, recentlySurfaced, filed],
-        14,
-        7,
-        now,
-      ).map((item) => item.id),
-    ).toEqual(['old'])
   })
 })
 

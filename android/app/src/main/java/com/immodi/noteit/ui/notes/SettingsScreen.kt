@@ -12,14 +12,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,17 +40,12 @@ import kotlinx.coroutines.tasks.await
 @Composable
 fun SettingsScreen(
     user: FirebaseUser,
-    state: NotesUiState,
-    viewModel: NotesViewModel,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val auth = remember { FirebaseAuth.getInstance() }
-    var days by rememberSaveable { mutableStateOf(state.preferences.resurfaceDays.toString()) }
-    var saved by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
     var googleLinked by remember(user.uid) {
         mutableStateOf(user.providerData.any { it.providerId == "google.com" })
     }
@@ -63,10 +56,6 @@ fun SettingsScreen(
     var linkMessage by remember { mutableStateOf<String?>(null) }
     var linkError by remember { mutableStateOf<String?>(null) }
     var linking by remember { mutableStateOf(false) }
-
-    LaunchedEffect(state.preferences.resurfaceDays) {
-        days = state.preferences.resurfaceDays.toString()
-    }
 
     fun connectGoogle() {
         if (linking) return
@@ -127,61 +116,6 @@ fun SettingsScreen(
                 title = "Settings",
                 subtitle = "A few quiet controls. Nothing more than needed.",
             )
-        }
-
-        item {
-            SettingsCard(
-                title = "Resurfacing",
-                body = "Show old Inbox notes after they have been sitting for a while. Dismissed suggestions stay quiet for seven days.",
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedTextField(
-                        value = days,
-                        onValueChange = {
-                            days = it
-                            saved = false
-                        },
-                        label = { Text("Days in Inbox") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Button(
-                        onClick = {
-                            val value = days.toIntOrNull()
-                            if (value == null || value !in 1..365) {
-                                error = "Choose a number between 1 and 365."
-                                return@Button
-                            }
-                            error = null
-                            viewModel.updatePreferences(value)
-                            saved = true
-                        },
-                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-                    ) {
-                        Text("Save")
-                    }
-                }
-                if (saved) {
-                    Text(
-                        text = "Preference saved.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                error?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
         }
 
         item {

@@ -3,6 +3,13 @@
 This document records decisions that refine or intentionally deviate from the
 original product specification.
 
+> **Update:** The Inbox, note types (`idea` / `link`), idea lifecycle status,
+> URL capture, and resurfacing have been removed. Notes now have a single
+> `stage` of `filed` or `archived`; new notes are created directly as `filed`.
+> Legacy documents may still contain the old fields, but both clients ignore
+> them and treat `inbox` as `filed`. The sections below are kept as historical
+> context.
+
 ## Note state model
 
 A note has one mutually exclusive `stage`, a separate `deletedAt` timestamp,

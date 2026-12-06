@@ -6,10 +6,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.immodi.noteit.data.NotesRepository
-import com.immodi.noteit.data.model.NOTE_TYPE_NOTE
 import com.immodi.noteit.data.model.Note
-import com.immodi.noteit.data.model.Preferences
-import com.immodi.noteit.data.model.STAGE_INBOX
+import com.immodi.noteit.data.model.STAGE_FILED
 import com.immodi.noteit.data.model.Tag
 import com.immodi.noteit.data.model.normalizeTagName
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,7 +20,6 @@ import kotlinx.coroutines.launch
 data class NotesUiState(
     val notes: List<Note> = emptyList(),
     val tags: List<Tag> = emptyList(),
-    val preferences: Preferences = Preferences(),
     val loading: Boolean = true,
     val pendingWrites: Boolean = false,
     val cacheOnly: Boolean = false,
@@ -35,14 +32,12 @@ class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
     val uiState: StateFlow<NotesUiState> = combine(
         repository.observeNotes(),
         repository.observeTags(),
-        repository.observePreferences(),
         pending,
         cacheOnly,
-    ) { notes, tags, preferences, pendingWrites, cacheOnly ->
+    ) { notes, tags, pendingWrites, cacheOnly ->
         NotesUiState(
             notes = notes,
             tags = tags,
-            preferences = preferences,
             loading = false,
             pendingWrites = pendingWrites,
             cacheOnly = cacheOnly,
@@ -55,9 +50,7 @@ class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
 
     fun createNote(
         content: String,
-        type: String = NOTE_TYPE_NOTE,
-        stage: String = STAGE_INBOX,
-        url: String? = null,
+        stage: String = STAGE_FILED,
         onCreated: (String) -> Unit = {},
         onError: (String) -> Unit = {},
     ) {
@@ -65,9 +58,7 @@ class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
             try {
                 val id = repository.createNote(
                     content = content,
-                    type = type,
                     stage = stage,
-                    url = url,
                 )
                 onCreated(id)
             } catch (exception: Exception) {
@@ -113,10 +104,6 @@ class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
         viewModelScope.launch { repository.deletePermanently(id, linked) }
     }
 
-    fun markResurfaced(id: String) {
-        viewModelScope.launch { repository.markResurfaced(id) }
-    }
-
     fun createTag(
         name: String,
         onCreated: (String) -> Unit = {},
@@ -140,10 +127,6 @@ class NotesViewModel(private val repository: NotesRepository) : ViewModel() {
 
     fun deleteTag(id: String) {
         viewModelScope.launch { repository.deleteTag(id) }
-    }
-
-    fun updatePreferences(resurfaceDays: Int) {
-        viewModelScope.launch { repository.updatePreferences(resurfaceDays) }
     }
 
     companion object {

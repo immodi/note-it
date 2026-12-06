@@ -1,9 +1,7 @@
 import type { ReactNode } from 'react'
 
 export type IconName =
-  | 'inbox'
   | 'notes'
-  | 'idea'
   | 'calendar'
   | 'tag'
   | 'star'
@@ -16,7 +14,6 @@ export type IconName =
   | 'back'
   | 'eye'
   | 'edit'
-  | 'link'
   | 'sync'
   | 'check'
   | 'menu'
@@ -24,23 +21,11 @@ export type IconName =
   | 'send'
 
 const paths: Record<IconName, ReactNode> = {
-  inbox: (
-    <>
-      <path d="M5 5h14l1.5 9v5H3.5v-5z" />
-      <path d="M3.5 14h5l1.5 2h4l1.5-2h5" />
-    </>
-  ),
   notes: (
     <>
       <path d="M6 3.5h8l4 4v13H6z" />
       <path d="M14 3.5v4h4" />
       <path d="M9 12h6M9 16h6" />
-    </>
-  ),
-  idea: (
-    <>
-      <path d="M9 18h6M10 21h4" />
-      <path d="M12 3a6 6 0 0 0-4 10.2c.8.8 1 1.5 1 2.3h6c0-.8.2-1.5 1-2.3A6 6 0 0 0 12 3z" />
     </>
   ),
   calendar: (
@@ -95,12 +80,6 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M4 20h4L20 8l-4-4L4 16z" />
       <path d="M14 6l4 4" />
-    </>
-  ),
-  link: (
-    <>
-      <path d="M10 13a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 6.3" />
-      <path d="M14 11a4 4 0 0 0-5.7 0l-2.3 2.3a4 4 0 0 0 5.7 5.7l1.3-1.3" />
     </>
   ),
   sync: (

@@ -22,7 +22,7 @@ export function RegisterPage() {
     setError(null)
     try {
       await signUpEmail(email, password)
-      navigate('/inbox', { replace: true })
+      navigate('/notes', { replace: true })
     } catch (submitError) {
       setError(authErrorMessage(submitError))
     } finally {
@@ -35,7 +35,7 @@ export function RegisterPage() {
     setError(null)
     try {
       await signInGoogle()
-      navigate('/inbox', { replace: true })
+      navigate('/notes', { replace: true })
     } catch (submitError) {
       setError(authErrorMessage(submitError))
     } finally {

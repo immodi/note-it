@@ -1,25 +1,13 @@
 import type { Timestamp } from 'firebase/firestore'
 import type {
-  IdeaStatus,
   NoteDoc,
-  NoteType,
   NoteView,
   SearchFilters,
   TagDoc,
 } from './types'
 
-const DAY_MS = 86_400_000
-
 export function isTrashed(note: NoteDoc): boolean {
   return note.deletedAt != null
-}
-
-export function isInbox(note: NoteDoc): boolean {
-  return note.stage === 'inbox' && !isTrashed(note)
-}
-
-export function isFiled(note: NoteDoc): boolean {
-  return note.stage === 'filed' && !isTrashed(note)
 }
 
 export function isArchived(note: NoteDoc): boolean {
@@ -58,14 +46,6 @@ function byUpdatedDesc(a: NoteDoc, b: NoteDoc): number {
   return millis(b.updatedAt) - millis(a.updatedAt)
 }
 
-function byCreatedDesc(a: NoteDoc, b: NoteDoc): number {
-  return millis(b.createdAt) - millis(a.createdAt)
-}
-
-function byCreatedAsc(a: NoteDoc, b: NoteDoc): number {
-  return millis(a.createdAt) - millis(b.createdAt)
-}
-
 function byDeletedDesc(a: NoteDoc, b: NoteDoc): number {
   return millis(b.deletedAt) - millis(a.deletedAt)
 }
@@ -73,12 +53,8 @@ function byDeletedDesc(a: NoteDoc, b: NoteDoc): number {
 export function filterView(notes: NoteDoc[], view: NoteView): NoteDoc[] {
   const result = notes.filter((note) => {
     switch (view) {
-      case 'inbox':
-        return isInbox(note)
       case 'notes':
         return isActive(note)
-      case 'ideas':
-        return note.type === 'idea' && isActive(note)
       case 'starred':
         return note.isStarred && isActive(note)
       case 'archive':
@@ -88,14 +64,7 @@ export function filterView(notes: NoteDoc[], view: NoteView): NoteDoc[] {
     }
   })
 
-  switch (view) {
-    case 'inbox':
-      return result.sort(byCreatedDesc)
-    case 'trash':
-      return result.sort(byDeletedDesc)
-    default:
-      return result.sort(byUpdatedDesc)
-  }
+  return view === 'trash' ? result.sort(byDeletedDesc) : result.sort(byUpdatedDesc)
 }
 
 export function searchNotes(
@@ -113,17 +82,7 @@ export function searchNotes(
       if (filters.archived ? note.stage !== 'archived' : note.stage === 'archived') {
         return false
       }
-      if (filters.type && filters.type !== 'all' && note.type !== filters.type) {
-        return false
-      }
       if (filters.starred && !note.isStarred) return false
-      if (filters.status && filters.status !== 'all') {
-        if (filters.status === 'inbox') {
-          if (note.stage !== 'inbox') return false
-        } else if (note.status !== filters.status) {
-          return false
-        }
-      }
       if (!normalized) return true
       if (note.title.toLowerCase().includes(normalized)) return true
       if (note.content.toLowerCase().includes(normalized)) return true
@@ -166,27 +125,6 @@ export function forwardLinks(notes: NoteDoc[], note: NoteDoc): NoteDoc[] {
     .filter((item): item is NoteDoc => item != null && !isTrashed(item))
 }
 
-export function resurfaceCandidates(
-  notes: NoteDoc[],
-  resurfaceDays: number,
-  cooldownDays: number,
-  now = Date.now(),
-  limit = 3,
-): NoteDoc[] {
-  const threshold = now - resurfaceDays * DAY_MS
-  const cooldown = now - cooldownDays * DAY_MS
-
-  return notes
-    .filter((note) => {
-      if (!isInbox(note)) return false
-      if (millis(note.createdAt) > threshold) return false
-      if (note.resurfacedAt && millis(note.resurfacedAt) > cooldown) return false
-      return true
-    })
-    .sort(byCreatedAsc)
-    .slice(0, limit)
-}
-
 export function normalizeTagName(name: string): string {
   return name.trim().toLowerCase()
 }
@@ -215,20 +153,4 @@ export function deriveSyncState(
 ): SyncState {
   if (online) return pendingWrites > 0 ? 'saving' : 'synced'
   return pendingWrites > 0 ? 'pending' : 'offline'
-}
-
-export function noteTypeLabel(type: NoteType): string {
-  switch (type) {
-    case 'note':
-      return 'Note'
-    case 'idea':
-      return 'Idea'
-    case 'link':
-      return 'Link'
-  }
-}
-
-export function statusLabel(status: IdeaStatus | null): string {
-  if (!status) return 'None'
-  return status.charAt(0).toUpperCase() + status.slice(1)
 }

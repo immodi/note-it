@@ -55,7 +55,7 @@ class MainActivityTest {
 
         try {
             compose.waitUntil(20_000) {
-                compose.onAllNodesWithText("Inbox").fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText("Notes").fetchSemanticsNodes().isNotEmpty()
             }
         } catch (failure: Throwable) {
             println(compose.onRoot().printToString())

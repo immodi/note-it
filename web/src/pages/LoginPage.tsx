@@ -17,7 +17,7 @@ export function LoginPage() {
     setError(null)
     try {
       await signInEmail(email, password)
-      navigate('/inbox', { replace: true })
+      navigate('/notes', { replace: true })
     } catch (submitError) {
       setError(authErrorMessage(submitError))
     } finally {
@@ -30,7 +30,7 @@ export function LoginPage() {
     setError(null)
     try {
       await signInGoogle()
-      navigate('/inbox', { replace: true })
+      navigate('/notes', { replace: true })
     } catch (submitError) {
       setError(authErrorMessage(submitError))
     } finally {

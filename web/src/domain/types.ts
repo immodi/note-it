@@ -1,22 +1,16 @@
 import type { Timestamp } from 'firebase/firestore'
 
-export type NoteType = 'note' | 'idea' | 'link'
-export type NoteStage = 'inbox' | 'filed' | 'archived'
-export type IdeaStatus = 'developing' | 'active' | 'archived'
+export type NoteStage = 'filed' | 'archived'
 
 export interface NoteDoc {
   id: string
   title: string
   content: string
-  type: NoteType
   tags: string[]
   linkedNoteIds: string[]
-  status: IdeaStatus | null
-  url: string | null
   stage: NoteStage
   isStarred: boolean
   deletedAt: Timestamp | null
-  resurfacedAt: Timestamp | null
   createdAt: Timestamp
   updatedAt: Timestamp
 }
@@ -28,33 +22,18 @@ export interface TagDoc {
   createdAt: Timestamp
 }
 
-export interface Preferences {
-  resurfaceDays: number
-}
-
-export type NoteView =
-  | 'inbox'
-  | 'notes'
-  | 'ideas'
-  | 'starred'
-  | 'archive'
-  | 'trash'
+export type NoteView = 'notes' | 'starred' | 'archive' | 'trash'
 
 export interface NoteDraft {
   title?: string
   content?: string
-  type?: NoteType
   tags?: string[]
   linkedNoteIds?: string[]
-  status?: IdeaStatus | null
-  url?: string | null
   stage?: NoteStage
   isStarred?: boolean
 }
 
 export interface SearchFilters {
-  type?: NoteType | 'all'
-  status?: IdeaStatus | 'inbox' | 'all'
   starred?: boolean
   archived?: boolean
 }

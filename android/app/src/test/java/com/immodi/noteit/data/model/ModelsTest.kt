@@ -9,33 +9,26 @@ import java.util.Date
 
 class ModelsTest {
     private val now = 1_800_000_000_000L
-    private val day = 86_400_000L
 
     private fun note(
         id: String = "note-1",
         title: String = "",
         content: String = "",
-        type: String = NOTE_TYPE_NOTE,
-        stage: String = STAGE_INBOX,
+        stage: String = STAGE_FILED,
         tags: List<String> = emptyList(),
         linked: List<String> = emptyList(),
         starred: Boolean = false,
         deletedAt: Timestamp? = null,
         createdAt: Long = now,
-        resurfacedAt: Timestamp? = null,
     ) = Note(
         id = id,
         title = title,
         content = content,
-        type = type,
         tags = tags,
         linkedNoteIds = linked,
-        status = null,
-        url = null,
         stage = stage,
         isStarred = starred,
         deletedAt = deletedAt,
-        resurfacedAt = resurfacedAt,
         createdAt = Timestamp(Date(createdAt)),
         updatedAt = Timestamp(Date(createdAt)),
     )
@@ -48,28 +41,28 @@ class ModelsTest {
     )
 
     @Test
-    fun `stage predicates are mutually exclusive`() {
-        assertTrue(note(stage = STAGE_INBOX).isInbox)
-        assertFalse(note(stage = STAGE_FILED).isInbox)
+    fun `stage predicates distinguish active archived and trashed notes`() {
+        assertTrue(note(stage = STAGE_FILED).isActive)
+        assertFalse(note(stage = STAGE_FILED).isArchived)
         assertTrue(note(stage = STAGE_ARCHIVED).isArchived)
         assertFalse(note(stage = STAGE_ARCHIVED).isActive)
         assertFalse(note(deletedAt = Timestamp(Date(now))).isActive)
     }
 
     @Test
-    fun `section filters include inbox items in notes`() {
+    fun `section filters separate active starred archived and trashed notes`() {
         val notes = listOf(
-            note(id = "inbox", stage = STAGE_INBOX),
             note(id = "filed", stage = STAGE_FILED),
+            note(id = "starred", stage = STAGE_FILED, starred = true),
             note(id = "archived", stage = STAGE_ARCHIVED),
             note(id = "trashed", deletedAt = Timestamp(Date(now))),
         )
 
-        assertEquals(listOf("inbox"), notes.forSection(AppSection.INBOX).map { it.id })
         assertEquals(
-            listOf("filed", "inbox"),
+            listOf("filed", "starred"),
             notes.forSection(AppSection.NOTES).map { it.id }.sorted(),
         )
+        assertEquals(listOf("starred"), notes.forSection(AppSection.STARRED).map { it.id })
         assertEquals(listOf("archived"), notes.forSection(AppSection.ARCHIVE).map { it.id })
         assertEquals(listOf("trashed"), notes.forSection(AppSection.TRASH).map { it.id })
     }
@@ -116,25 +109,6 @@ class ModelsTest {
         )
 
         assertEquals(listOf("b"), notes.backlinks("a").map { it.id })
-    }
-
-    @Test
-    fun `resurfacing selects old inbox notes and respects cooldown`() {
-        val notes = listOf(
-            note(id = "old", createdAt = now - 20 * day),
-            note(id = "recent", createdAt = now - 2 * day),
-            note(
-                id = "surfaced",
-                createdAt = now - 30 * day,
-                resurfacedAt = Timestamp(Date(now - day)),
-            ),
-            note(id = "filed", stage = STAGE_FILED, createdAt = now - 30 * day),
-        )
-
-        assertEquals(
-            listOf("old"),
-            notes.resurfaceCandidates(14, now = now).map { it.id },
-        )
     }
 
     @Test

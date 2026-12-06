@@ -1,12 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { PageHeader } from '../components/PageHeader'
 import { authErrorMessage, useAuth } from '../context/AuthContext'
-import { useNotes } from '../context/NotesContext'
 
 export function SettingsPage() {
   const { user, logout, linkGoogle, linkPassword } = useAuth()
-  const { preferences, updatePreferences } = useNotes()
-  const [days, setDays] = useState(String(preferences.resurfaceDays))
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -17,28 +14,6 @@ export function SettingsPage() {
   )
   const hasGoogle = providers.has('google.com')
   const hasPassword = providers.has('password')
-
-  async function savePreferences(event: FormEvent) {
-    event.preventDefault()
-    const value = Number(days)
-    if (!Number.isFinite(value) || value < 1 || value > 365) {
-      setError('Choose a number of days between 1 and 365.')
-      return
-    }
-    setBusy(true)
-    setError(null)
-    setMessage(null)
-    try {
-      await updatePreferences({ resurfaceDays: Math.round(value) })
-      setMessage('Resurfacing preference saved.')
-    } catch (saveError) {
-      setError(
-        saveError instanceof Error ? saveError.message : 'Could not save.',
-      )
-    } finally {
-      setBusy(false)
-    }
-  }
 
   async function connectGoogle() {
     setBusy(true)
@@ -84,32 +59,6 @@ export function SettingsPage() {
 
       {message && <div className="banner banner-success">{message}</div>}
       {error && <div className="banner banner-error">{error}</div>}
-
-      <section className="settings-section">
-        <div>
-          <h2>Resurfacing</h2>
-          <p className="muted">
-            Show old Inbox notes after they have been sitting for a while.
-            Dismissed suggestions stay quiet for seven days.
-          </p>
-        </div>
-        <form className="settings-form" onSubmit={savePreferences}>
-          <label className="field">
-            <span>Days in Inbox before resurfacing</span>
-            <input
-              className="input"
-              type="number"
-              min={1}
-              max={365}
-              value={days}
-              onChange={(event) => setDays(event.target.value)}
-            />
-          </label>
-          <button className="btn btn-primary" disabled={busy}>
-            Save
-          </button>
-        </form>
-      </section>
 
       <section className="settings-section">
         <div>

@@ -4,36 +4,22 @@ import com.google.firebase.Timestamp
 import java.text.DateFormat
 import java.util.Locale
 
-const val NOTE_TYPE_NOTE = "note"
-const val NOTE_TYPE_IDEA = "idea"
-const val NOTE_TYPE_LINK = "link"
-
-const val STAGE_INBOX = "inbox"
 const val STAGE_FILED = "filed"
 const val STAGE_ARCHIVED = "archived"
-
-const val STATUS_DEVELOPING = "developing"
-const val STATUS_ACTIVE = "active"
-const val STATUS_ARCHIVED = "archived"
 
 data class Note(
     val id: String,
     val title: String,
     val content: String,
-    val type: String,
     val tags: List<String>,
     val linkedNoteIds: List<String>,
-    val status: String?,
-    val url: String?,
     val stage: String,
     val isStarred: Boolean,
     val deletedAt: Timestamp?,
-    val resurfacedAt: Timestamp?,
     val createdAt: Timestamp?,
     val updatedAt: Timestamp?,
 ) {
     val isTrashed: Boolean get() = deletedAt != null
-    val isInbox: Boolean get() = stage == STAGE_INBOX && !isTrashed
     val isArchived: Boolean get() = stage == STAGE_ARCHIVED && !isTrashed
     val isActive: Boolean get() = !isTrashed && stage != STAGE_ARCHIVED
 
@@ -62,14 +48,8 @@ data class Tag(
     val createdAt: Timestamp?,
 )
 
-data class Preferences(
-    val resurfaceDays: Int = 14,
-)
-
 enum class AppSection(val label: String) {
-    INBOX("Inbox"),
     NOTES("Notes"),
-    IDEAS("Ideas"),
     TAGS("Tags"),
     STARRED("Starred"),
     ARCHIVE("Archive"),
@@ -79,10 +59,7 @@ enum class AppSection(val label: String) {
 }
 
 fun List<Note>.forSection(section: AppSection): List<Note> = when (section) {
-    AppSection.INBOX -> filter { it.isInbox }.sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
     AppSection.NOTES -> filter { it.isActive }.sortedByDescending { it.updatedAt?.toDate()?.time ?: 0L }
-    AppSection.IDEAS -> filter { it.type == NOTE_TYPE_IDEA && it.isActive }
-        .sortedByDescending { it.updatedAt?.toDate()?.time ?: 0L }
     AppSection.STARRED -> filter { it.isStarred && it.isActive }
         .sortedByDescending { it.updatedAt?.toDate()?.time ?: 0L }
     AppSection.ARCHIVE -> filter { it.isArchived }
@@ -98,8 +75,6 @@ fun List<Note>.forSection(section: AppSection): List<Note> = when (section) {
 fun List<Note>.search(
     query: String,
     tags: List<Tag>,
-    type: String? = null,
-    status: String? = null,
     starredOnly: Boolean = false,
     includeArchived: Boolean = false,
 ): List<Note> {
@@ -110,12 +85,6 @@ fun List<Note>.search(
         if (includeArchived) {
             if (!note.isArchived) return@filter false
         } else if (note.stage == STAGE_ARCHIVED) {
-            return@filter false
-        }
-        if (type != null && note.type != type) return@filter false
-        if (status == STAGE_INBOX) {
-            if (note.stage != STAGE_INBOX) return@filter false
-        } else if (status != null && note.status != status) {
             return@filter false
         }
         if (starredOnly && !note.isStarred) return@filter false
@@ -140,23 +109,6 @@ fun List<Note>.tagCounts(tags: List<Tag>): Map<String, Int> {
 fun List<Note>.backlinks(noteId: String): List<Note> = filter {
     !it.isTrashed && it.id != noteId && it.linkedNoteIds.contains(noteId)
 }.sortedByDescending { it.updatedAt?.toDate()?.time ?: 0L }
-
-fun List<Note>.resurfaceCandidates(
-    resurfaceDays: Int,
-    cooldownDays: Int = 7,
-    now: Long = System.currentTimeMillis(),
-    limit: Int = 3,
-): List<Note> {
-    val threshold = now - resurfaceDays * 86_400_000L
-    val cooldown = now - cooldownDays * 86_400_000L
-    return filter { note ->
-        note.isInbox &&
-            (note.createdAt?.toDate()?.time ?: now) <= threshold &&
-            (note.resurfacedAt == null || (note.resurfacedAt.toDate().time <= cooldown))
-    }
-        .sortedBy { it.createdAt?.toDate()?.time ?: 0L }
-        .take(limit)
-}
 
 fun normalizeTagName(name: String): String = name.trim().lowercase(Locale.ROOT)
 

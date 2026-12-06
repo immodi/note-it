@@ -23,13 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.immodi.noteit.data.model.NOTE_TYPE_IDEA
-import com.immodi.noteit.data.model.NOTE_TYPE_LINK
-import com.immodi.noteit.data.model.NOTE_TYPE_NOTE
-import com.immodi.noteit.data.model.STAGE_INBOX
-import com.immodi.noteit.data.model.STATUS_ACTIVE
-import com.immodi.noteit.data.model.STATUS_ARCHIVED
-import com.immodi.noteit.data.model.STATUS_DEVELOPING
 import com.immodi.noteit.data.model.search
 
 @Composable
@@ -39,16 +32,12 @@ fun SearchScreen(
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    var type by rememberSaveable { mutableStateOf<String?>(null) }
-    var status by rememberSaveable { mutableStateOf<String?>(null) }
     var starredOnly by rememberSaveable { mutableStateOf(false) }
     var includeArchived by rememberSaveable { mutableStateOf(false) }
 
     val results = state.notes.search(
         query = query,
         tags = state.tags,
-        type = type,
-        status = status,
         starredOnly = starredOnly,
         includeArchived = includeArchived,
     )
@@ -81,65 +70,6 @@ fun SearchScreen(
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    FilterChip(
-                        selected = type == null,
-                        onClick = { type = null },
-                        label = { Text("All") },
-                    )
-                    FilterChip(
-                        selected = type == NOTE_TYPE_NOTE,
-                        onClick = { type = NOTE_TYPE_NOTE },
-                        label = { Text("Notes") },
-                    )
-                    FilterChip(
-                        selected = type == NOTE_TYPE_IDEA,
-                        onClick = { type = NOTE_TYPE_IDEA },
-                        label = { Text("Ideas") },
-                    )
-                    FilterChip(
-                        selected = type == NOTE_TYPE_LINK,
-                        onClick = { type = NOTE_TYPE_LINK },
-                        label = { Text("Links") },
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    FilterChip(
-                        selected = status == null,
-                        onClick = { status = null },
-                        label = { Text("Any status") },
-                    )
-                    FilterChip(
-                        selected = status == STAGE_INBOX,
-                        onClick = { status = STAGE_INBOX },
-                        label = { Text("Inbox") },
-                    )
-                    FilterChip(
-                        selected = status == STATUS_DEVELOPING,
-                        onClick = { status = STATUS_DEVELOPING },
-                        label = { Text("Developing") },
-                    )
-                    FilterChip(
-                        selected = status == STATUS_ACTIVE,
-                        onClick = { status = STATUS_ACTIVE },
-                        label = { Text("Active") },
-                    )
-                    FilterChip(
-                        selected = status == STATUS_ARCHIVED,
-                        onClick = { status = STATUS_ARCHIVED },
-                        label = { Text("Archived status") },
-                    )
-                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

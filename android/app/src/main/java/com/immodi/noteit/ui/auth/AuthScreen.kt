@@ -163,7 +163,7 @@ fun AuthScreen(auth: FirebaseAuth) {
                     )
 
                     Text(
-                        text = "A calm place for notes, ideas, and links. It works offline and keeps both of your devices in step.",
+                        text = "A calm place for everything you want to remember. It works offline and keeps both of your devices in step.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = Paper.copy(alpha = 0.7f),
                     )

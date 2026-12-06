@@ -21,9 +21,7 @@ import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Label
-import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.Search
@@ -84,7 +82,6 @@ import com.immodi.noteit.ui.notes.SettingsScreen
 import com.immodi.noteit.ui.notes.TagNotesScreen
 import com.immodi.noteit.ui.notes.TagsScreen
 import com.immodi.noteit.ui.theme.Accent
-import com.immodi.noteit.ui.theme.Gold
 import com.immodi.noteit.ui.theme.Ink
 import com.immodi.noteit.ui.theme.Paper
 import kotlinx.coroutines.launch
@@ -95,9 +92,7 @@ private data class NavEntry(
 )
 
 private val drawerSections = listOf(
-    NavEntry(AppSection.INBOX, Icons.Outlined.Inbox),
     NavEntry(AppSection.NOTES, Icons.Outlined.Description),
-    NavEntry(AppSection.IDEAS, Icons.Outlined.Lightbulb),
     NavEntry(AppSection.TAGS, Icons.Outlined.Label),
     NavEntry(AppSection.STARRED, Icons.Outlined.StarBorder),
     NavEntry(AppSection.ARCHIVE, Icons.Outlined.Archive),
@@ -105,10 +100,10 @@ private val drawerSections = listOf(
 )
 
 private val bottomSections = listOf(
-    NavEntry(AppSection.INBOX, Icons.Outlined.Inbox),
     NavEntry(AppSection.NOTES, Icons.Outlined.Description),
-    NavEntry(AppSection.IDEAS, Icons.Outlined.Lightbulb),
     NavEntry(AppSection.TAGS, Icons.Outlined.Label),
+    NavEntry(AppSection.STARRED, Icons.Outlined.StarBorder),
+    NavEntry(AppSection.ARCHIVE, Icons.Outlined.Archive),
 )
 
 @Composable
@@ -142,7 +137,7 @@ private fun NoteitMain(user: FirebaseUser, onSignOut: () -> Unit) {
     )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    var sectionName by rememberSaveable { mutableStateOf(AppSection.INBOX.name) }
+    var sectionName by rememberSaveable { mutableStateOf(AppSection.NOTES.name) }
     val section = AppSection.valueOf(sectionName)
     var selectedNoteId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedTagId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -458,8 +453,6 @@ private fun NoteitMain(user: FirebaseUser, onSignOut: () -> Unit) {
 
                 section == AppSection.SETTINGS -> SettingsScreen(
                     user = user,
-                    state = state,
-                    viewModel = viewModel,
                     onSignOut = onSignOut,
                     modifier = contentModifier,
                 )
@@ -467,7 +460,6 @@ private fun NoteitMain(user: FirebaseUser, onSignOut: () -> Unit) {
                 else -> NotesListScreen(
                     section = section,
                     state = state,
-                    viewModel = viewModel,
                     onOpenNote = { selectedNoteId = it },
                     onCapture = { showCapture = true },
                     modifier = contentModifier,

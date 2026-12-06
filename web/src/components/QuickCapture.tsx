@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNotes } from '../context/NotesContext'
-import type { NoteType } from '../domain/types'
 import { Icon } from './Icon'
 
 interface QuickCaptureProps {
@@ -11,8 +10,6 @@ interface QuickCaptureProps {
 export function QuickCapture({ open, onClose }: QuickCaptureProps) {
   const { createNote } = useNotes()
   const [content, setContent] = useState('')
-  const [type, setType] = useState<NoteType>('note')
-  const [url, setUrl] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -42,7 +39,7 @@ export function QuickCapture({ open, onClose }: QuickCaptureProps) {
 
   async function save() {
     if (saving) return
-    if (!content.trim() && !(type === 'link' && url.trim())) {
+    if (!content.trim()) {
       setError('Write something first.')
       return
     }
@@ -51,13 +48,9 @@ export function QuickCapture({ open, onClose }: QuickCaptureProps) {
     try {
       await createNote({
         content: content.trim(),
-        type,
-        url: type === 'link' && url.trim() ? url.trim() : null,
-        stage: 'inbox',
+        stage: 'filed',
       })
       setContent('')
-      setUrl('')
-      setType('note')
       onClose()
     } catch (saveError) {
       setError(
@@ -94,42 +87,9 @@ export function QuickCapture({ open, onClose }: QuickCaptureProps) {
           className="capture-textarea"
           value={content}
           onChange={(event) => setContent(event.target.value)}
-          placeholder="A thought, a link, something to remember…"
+          placeholder="A thought, something to remember…"
           rows={6}
         />
-
-        {type === 'link' && (
-          <label className="field">
-            <span>URL</span>
-            <input
-              className="input"
-              type="url"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-              placeholder="https://"
-            />
-          </label>
-        )}
-
-        <div className="capture-types" role="group" aria-label="Note type">
-          {(
-            [
-              ['note', 'Note'],
-              ['idea', 'Idea'],
-              ['link', 'Link'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className={`capture-type ${type === value ? 'active' : ''}`}
-              onClick={() => setType(value)}
-              aria-pressed={type === value}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
 
         <div className="capture-footer">
           <span className="hint">Ctrl/⌘ + Enter</span>
@@ -146,7 +106,7 @@ export function QuickCapture({ open, onClose }: QuickCaptureProps) {
 
         {error && <p className="form-error">{error}</p>}
         <p className="capture-note">
-          New captures land in your Inbox. You can organize them later.
+          Captured notes are saved straight to your notes.
         </p>
       </section>
     </div>

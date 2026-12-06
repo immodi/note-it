@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { formatTimestamp } from '../lib/dates'
-import { noteExcerpt, noteTitle, noteTypeLabel } from '../domain/notes'
+import { noteExcerpt, noteTitle } from '../domain/notes'
 import type { NoteDoc, TagDoc } from '../domain/types'
 import { Icon } from './Icon'
 
@@ -21,16 +21,14 @@ export function NoteListItem({
     : `Edited ${formatTimestamp(note.updatedAt)}`
 
   return (
-    <Link to={`/note/${note.id}`} className={`note-item note-item-${note.type}`}>
-      <div className="note-item-top">
-        <span className={`type-dot type-dot-${note.type}`} aria-hidden="true" />
-        <span className="type-label">{noteTypeLabel(note.type)}</span>
-        {note.isStarred && (
+    <Link to={`/note/${note.id}`} className="note-item">
+      {note.isStarred && (
+        <div className="note-item-top">
           <span className="star-mark" title="Starred">
             <Icon name="star" size={15} />
           </span>
-        )}
-      </div>
+        </div>
+      )}
 
       <h3>{title}</h3>
       {excerpt && excerpt !== title && (

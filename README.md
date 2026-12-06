@@ -1,7 +1,7 @@
 # Noteit
 
-An offline-first personal knowledge and idea manager with an Android client and
-a web PWA, sharing one Firebase backend.
+An offline-first personal notes manager with an Android client and a web PWA,
+sharing one Firebase backend.
 
 ## Repository layout
 

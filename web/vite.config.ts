@@ -13,7 +13,7 @@ export default defineConfig({
         name: 'Noteit',
         short_name: 'Noteit',
         description:
-          'An offline-first home for notes, ideas, links, and daily thoughts.',
+          'An offline-first home for your notes and tags.',
         theme_color: '#18211F',
         background_color: '#F3EFE4',
         display: 'standalone',

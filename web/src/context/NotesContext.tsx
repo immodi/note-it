@@ -25,22 +25,17 @@ import {
   tagIdForName,
 } from '../domain/notes'
 import type {
-  IdeaStatus,
   NoteDoc,
   NoteDraft,
   NoteStage,
-  Preferences,
   TagDoc,
 } from '../domain/types'
 import { db } from '../lib/firebase'
 import { useAuth } from './AuthContext'
 
-const DEFAULT_PREFERENCES: Preferences = { resurfaceDays: 14 }
-
 interface NotesContextValue {
   notes: NoteDoc[]
   tags: TagDoc[]
-  preferences: Preferences
   notesById: Map<string, NoteDoc>
   tagsById: Map<string, TagDoc>
   loading: boolean
@@ -49,15 +44,12 @@ interface NotesContextValue {
   createNote: (draft?: NoteDraft) => Promise<string>
   updateNote: (id: string, patch: NoteDraft) => Promise<void>
   setStage: (id: string, stage: NoteStage) => Promise<void>
-  setStatus: (id: string, status: IdeaStatus | null) => Promise<void>
   toggleStar: (id: string, value: boolean) => Promise<void>
   trashNote: (id: string) => Promise<void>
   restoreNote: (id: string) => Promise<void>
   deleteNotePermanently: (id: string) => Promise<void>
-  markResurfaced: (id: string) => Promise<void>
   createTag: (name: string, color?: string | null) => Promise<string>
   deleteTag: (id: string) => Promise<void>
-  updatePreferences: (preferences: Partial<Preferences>) => Promise<void>
 }
 
 const NotesContext = createContext<NotesContextValue | null>(null)
@@ -75,20 +67,13 @@ function toNote(id: string, data: DocumentData, previous?: NoteDoc): NoteDoc {
     id,
     title: typeof data.title === 'string' ? data.title : '',
     content: typeof data.content === 'string' ? data.content : '',
-    type:
-      data.type === 'idea' || data.type === 'link'
-        ? data.type
-        : 'note',
     tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === 'string') : [],
     linkedNoteIds: Array.isArray(data.linkedNoteIds)
       ? data.linkedNoteIds.filter((link): link is string => typeof link === 'string')
       : [],
-    status: (data.status as IdeaStatus | null | undefined) ?? null,
-    url: typeof data.url === 'string' ? data.url : null,
-    stage: (data.stage as NoteStage | undefined) ?? 'filed',
+    stage: data.stage === 'archived' ? 'archived' : 'filed',
     isStarred: data.isStarred === true,
     deletedAt: asTimestampOrNull(data.deletedAt),
-    resurfacedAt: asTimestampOrNull(data.resurfacedAt),
     createdAt: asTimestamp(data.createdAt, previous?.createdAt),
     updatedAt: asTimestamp(data.updatedAt, previous?.updatedAt),
   }
@@ -107,7 +92,6 @@ export function NotesProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   const [notes, setNotes] = useState<NoteDoc[]>([])
   const [tags, setTags] = useState<TagDoc[]>([])
-  const [preferences, setPreferences] = useState<Preferences>(DEFAULT_PREFERENCES)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const pendingSources = useRef(new Set<string>())
@@ -127,7 +111,6 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     if (!user) {
       setNotes([])
       setTags([])
-      setPreferences(DEFAULT_PREFERENCES)
       setLoading(false)
       setError(null)
       pendingSources.current.clear()
@@ -188,30 +171,9 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       (snapshotError) => setError(snapshotError.message),
     )
 
-    const preferencesRef = doc(db, 'users', user.uid, 'settings', 'preferences')
-    const unsubscribePreferences = onSnapshot(
-      preferencesRef,
-      { includeMetadataChanges: true },
-      (snapshot) => {
-        if (snapshot.exists()) {
-          const data = snapshot.data({ serverTimestamps: 'estimate' })
-          const days = Number(data.resurfaceDays)
-          setPreferences({
-            resurfaceDays:
-              Number.isFinite(days) && days >= 1 ? Math.round(days) : DEFAULT_PREFERENCES.resurfaceDays,
-          })
-        } else {
-          setPreferences(DEFAULT_PREFERENCES)
-        }
-        updatePending('preferences', snapshot.metadata.hasPendingWrites)
-      },
-      (snapshotError) => setError(snapshotError.message),
-    )
-
     return () => {
       unsubscribeNotes()
       unsubscribeTags()
-      unsubscribePreferences()
     }
   }, [user])
 
@@ -219,22 +181,14 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     async (draft: NoteDraft = {}) => {
       if (!user) throw new Error('You must be signed in.')
       const id = crypto.randomUUID()
-      const type = draft.type ?? 'note'
-      const stage = draft.stage ?? 'inbox'
       await setDoc(doc(db, 'users', user.uid, 'notes', id), {
         title: draft.title ?? '',
         content: draft.content ?? '',
-        type,
         tags: draft.tags ?? [],
         linkedNoteIds: draft.linkedNoteIds ?? [],
-        status: draft.status ?? null,
-        url: draft.url ?? null,
-        // Kept for backward compatibility with the Firestore schema.
-        dailyDate: null,
-        stage,
+        stage: draft.stage ?? 'filed',
         isStarred: draft.isStarred ?? false,
         deletedAt: null,
-        resurfacedAt: null,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       })
@@ -256,13 +210,6 @@ export function NotesProvider({ children }: { children: ReactNode }) {
   const setStage = useCallback(
     async (id: string, stage: NoteStage) => {
       await updateNote(id, { stage })
-    },
-    [updateNote],
-  )
-
-  const setStatus = useCallback(
-    async (id: string, status: IdeaStatus | null) => {
-      await updateNote(id, { status })
     },
     [updateNote],
   )
@@ -313,16 +260,6 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     [user],
   )
 
-  const markResurfaced = useCallback(
-    async (id: string) => {
-      if (!user) throw new Error('You must be signed in.')
-      await updateDoc(doc(db, 'users', user.uid, 'notes', id), {
-        resurfacedAt: serverTimestamp(),
-      })
-    },
-    [user],
-  )
-
   const createTag = useCallback(
     async (name: string, color: string | null = null) => {
       if (!user) throw new Error('You must be signed in.')
@@ -358,17 +295,6 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     [user],
   )
 
-  const updatePreferences = useCallback(
-    async (patch: Partial<Preferences>) => {
-      if (!user) throw new Error('You must be signed in.')
-      await setDoc(doc(db, 'users', user.uid, 'settings', 'preferences'), {
-        resurfaceDays: patch.resurfaceDays ?? preferences.resurfaceDays,
-        updatedAt: serverTimestamp(),
-      })
-    },
-    [preferences.resurfaceDays, user],
-  )
-
   const notesById = useMemo(
     () => new Map(notes.map((note) => [note.id, note])),
     [notes],
@@ -383,7 +309,6 @@ export function NotesProvider({ children }: { children: ReactNode }) {
     () => ({
       notes,
       tags,
-      preferences,
       notesById,
       tagsById,
       loading,
@@ -392,20 +317,16 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       createNote,
       updateNote,
       setStage,
-      setStatus,
       toggleStar,
       trashNote,
       restoreNote,
       deleteNotePermanently,
-      markResurfaced,
       createTag,
       deleteTag,
-      updatePreferences,
     }),
     [
       notes,
       tags,
-      preferences,
       notesById,
       tagsById,
       loading,
@@ -414,15 +335,12 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       createNote,
       updateNote,
       setStage,
-      setStatus,
       toggleStar,
       trashNote,
       restoreNote,
       deleteNotePermanently,
-      markResurfaced,
       createTag,
       deleteTag,
-      updatePreferences,
     ],
   )
 

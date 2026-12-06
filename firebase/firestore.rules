@@ -26,15 +26,14 @@ service cloud.firestore {
           'resurfacedAt', 'createdAt', 'updatedAt'
         ])
         && d.keys().hasAll([
-          'title', 'content', 'type', 'tags', 'linkedNoteIds', 'status',
-          'url', 'dailyDate', 'stage', 'isStarred', 'deletedAt',
-          'resurfacedAt', 'createdAt', 'updatedAt'
+          'title', 'content', 'tags', 'linkedNoteIds', 'stage',
+          'isStarred', 'deletedAt', 'createdAt', 'updatedAt'
         ])
         && d.title is string
         && d.title.size() <= 500
         && d.content is string
         && d.content.size() <= 200000
-        && d.type in ['note', 'idea', 'link', 'daily_entry']
+        && (!d.keys().hasAny(['type']) || d.type in ['note', 'idea', 'link', 'daily_entry'])
         && d.tags is list
         && d.tags.size() <= 50
         && d.tags.toSet().size() == d.tags.size()
@@ -42,16 +41,16 @@ service cloud.firestore {
         && d.linkedNoteIds.size() <= 50
         && d.linkedNoteIds.toSet().size() == d.linkedNoteIds.size()
         && !d.linkedNoteIds.hasAny([noteId])
-        && (d.status == null || d.status in ['developing', 'active', 'archived'])
-        && isStringOrNull(d.url)
-        && (d.url == null || d.url.size() <= 2000)
-        && isStringOrNull(d.dailyDate)
-        && (d.dailyDate == null || d.dailyDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
-        && (d.type != 'daily_entry' || d.dailyDate != null)
+        && (!d.keys().hasAny(['status']) || d.status == null || d.status in ['developing', 'active', 'archived'])
+        && (!d.keys().hasAny(['url']) || isStringOrNull(d.url))
+        && (!d.keys().hasAny(['url']) || d.url == null || d.url.size() <= 2000)
+        && (!d.keys().hasAny(['dailyDate']) || isStringOrNull(d.dailyDate))
+        && (!d.keys().hasAny(['dailyDate']) || d.dailyDate == null || d.dailyDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
+        && (!d.keys().hasAny(['type']) || d.type != 'daily_entry' || d.dailyDate != null)
         && d.stage in ['inbox', 'filed', 'archived']
         && d.isStarred is bool
         && isTimestampOrNull(d.deletedAt)
-        && isTimestampOrNull(d.resurfacedAt)
+        && (!d.keys().hasAny(['resurfacedAt']) || isTimestampOrNull(d.resurfacedAt))
         && (d.updatedAt == request.time || (!isCreate && d.updatedAt == resource.data.updatedAt))
         && (isCreate ? d.createdAt == request.time : d.createdAt == resource.data.createdAt);
     }

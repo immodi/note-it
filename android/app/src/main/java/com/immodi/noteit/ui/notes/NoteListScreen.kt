@@ -15,15 +15,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Label
-import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -37,24 +34,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.immodi.noteit.data.model.AppSection
-import com.immodi.noteit.data.model.NOTE_TYPE_IDEA
-import com.immodi.noteit.data.model.NOTE_TYPE_LINK
 import com.immodi.noteit.data.model.Note
 import com.immodi.noteit.data.model.Tag
 import com.immodi.noteit.data.model.forSection
 import com.immodi.noteit.data.model.formatTimestamp
-import com.immodi.noteit.data.model.resurfaceCandidates
-import com.immodi.noteit.ui.theme.Accent
-import com.immodi.noteit.ui.theme.Gold
-import com.immodi.noteit.ui.theme.GoldSoft
-import com.immodi.noteit.ui.theme.LinkBlue
 
 private data class SectionCopy(
     val eyebrow: String,
@@ -65,26 +54,12 @@ private data class SectionCopy(
 )
 
 private fun copyFor(section: AppSection): SectionCopy = when (section) {
-    AppSection.INBOX -> SectionCopy(
-        eyebrow = "Capture",
-        subtitle = "Fresh captures waiting for a home.",
-        emptyTitle = "The Inbox is clear",
-        emptyBody = "New thoughts land here. Capture one whenever it arrives.",
-        emptyIcon = Icons.Outlined.Inbox,
-    )
     AppSection.NOTES -> SectionCopy(
         eyebrow = "Library",
-        subtitle = "Everything you have written, filed and unfiled.",
+        subtitle = "Everything you have written.",
         emptyTitle = "No notes yet",
         emptyBody = "Your first note is one capture away.",
         emptyIcon = Icons.Outlined.Description,
-    )
-    AppSection.IDEAS -> SectionCopy(
-        eyebrow = "Incubator",
-        subtitle = "Thoughts worth developing.",
-        emptyTitle = "No ideas yet",
-        emptyBody = "Capture an idea and give it room to grow.",
-        emptyIcon = Icons.Outlined.Lightbulb,
     )
     AppSection.STARRED -> SectionCopy(
         eyebrow = "Kept close",
@@ -120,18 +95,12 @@ private fun copyFor(section: AppSection): SectionCopy = when (section) {
 fun NotesListScreen(
     section: AppSection,
     state: NotesUiState,
-    viewModel: NotesViewModel,
     onOpenNote: (String) -> Unit,
     onCapture: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val visible = state.notes.forSection(section)
     val copy = copyFor(section)
-    val candidates = if (section == AppSection.INBOX) {
-        state.notes.resurfaceCandidates(state.preferences.resurfaceDays)
-    } else {
-        emptyList()
-    }
 
     LazyColumn(
         modifier = modifier,
@@ -147,30 +116,13 @@ fun NotesListScreen(
             )
         }
 
-        if (candidates.isNotEmpty()) {
-            item {
-                ResurfaceCard(
-                    candidates = candidates,
-                    onOpen = {
-                        viewModel.markResurfaced(it.id)
-                        onOpenNote(it.id)
-                    },
-                    onStar = {
-                        viewModel.setStarred(it.id, true)
-                        viewModel.markResurfaced(it.id)
-                    },
-                    onDismiss = { viewModel.markResurfaced(it.id) },
-                )
-            }
-        }
-
         if (visible.isEmpty()) {
             item {
                 EmptyState(
                     icon = copy.emptyIcon,
                     title = copy.emptyTitle,
                     body = copy.emptyBody,
-                    action = if (section == AppSection.INBOX) {
+                    action = if (section == AppSection.NOTES) {
                         {
                             Button(onClick = onCapture) {
                                 Text("Capture a thought")
@@ -187,10 +139,7 @@ fun NotesListScreen(
                     note = note,
                     tags = state.tags,
                     showDeleted = section == AppSection.TRASH,
-                    onClick = {
-                        if (section == AppSection.INBOX) viewModel.markResurfaced(note.id)
-                        onOpenNote(note.id)
-                    },
+                    onClick = { onOpenNote(note.id) },
                 )
             }
         }
@@ -244,12 +193,6 @@ fun TagNotesScreen(
     }
 }
 
-private fun typeColor(type: String): Color = when (type) {
-    NOTE_TYPE_IDEA -> Gold
-    NOTE_TYPE_LINK -> LinkBlue
-    else -> Accent
-}
-
 @Composable
 fun NoteCard(
     note: Note,
@@ -280,20 +223,11 @@ fun NoteCard(
             modifier = Modifier.padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .background(typeColor(note.type), CircleShape),
-                )
-                Spacer(Modifier.size(8.dp))
-                Text(
-                    text = note.type.replace('_', ' ').uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.weight(1f))
-                if (note.isStarred) {
+            if (note.isStarred) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
                     Icon(
                         imageVector = Icons.Filled.Star,
                         contentDescription = "Starred",
@@ -342,81 +276,6 @@ fun NoteCard(
                         color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                     )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ResurfaceCard(
-    candidates: List<Note>,
-    onOpen: (Note) -> Unit,
-    onStar: (Note) -> Unit,
-    onDismiss: (Note) -> Unit,
-) {
-    Surface(
-        color = GoldSoft,
-        shape = MaterialTheme.shapes.extraLarge,
-        border = BorderStroke(1.dp, Gold.copy(alpha = 0.32f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = "RESURFACING",
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.4.sp),
-                color = Gold,
-            )
-            Text(
-                text = "Still worth a look",
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            candidates.forEachIndexed { index, note ->
-                if (index > 0) {
-                    HorizontalDivider(color = Gold.copy(alpha = 0.16f))
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = note.displayTitle,
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = "Captured ${formatTimestamp(note.createdAt)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (note.excerpt.isNotBlank()) {
-                        Text(
-                            text = note.excerpt,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Button(
-                            onClick = { onOpen(note) },
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                            modifier = Modifier.height(36.dp),
-                        ) {
-                            Text("Open", style = MaterialTheme.typography.labelMedium)
-                        }
-                        TextButton(onClick = { onStar(note) }) {
-                            Text("Star", style = MaterialTheme.typography.labelMedium)
-                        }
-                        TextButton(onClick = { onDismiss(note) }) {
-                            Text("Dismiss", style = MaterialTheme.typography.labelMedium)
-                        }
-                    }
                 }
             }
         }

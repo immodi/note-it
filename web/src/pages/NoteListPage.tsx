@@ -4,7 +4,6 @@ import type { NoteView } from '../domain/types'
 import { EmptyState } from '../components/EmptyState'
 import { NoteListItem } from '../components/NoteListItem'
 import { PageHeader } from '../components/PageHeader'
-import { ResurfaceSection } from '../components/ResurfaceSection'
 
 const copy: Record<
   NoteView,
@@ -16,26 +15,12 @@ const copy: Record<
     emptyBody: string
   }
 > = {
-  inbox: {
-    eyebrow: 'Capture',
-    title: 'Inbox',
-    subtitle: 'Fresh captures waiting for a home.',
-    emptyTitle: 'The Inbox is clear',
-    emptyBody: 'New thoughts land here. Capture one whenever it arrives.',
-  },
   notes: {
     eyebrow: 'Library',
     title: 'Notes',
-    subtitle: 'Everything you have written, filed and unfiled.',
+    subtitle: 'Everything you have written.',
     emptyTitle: 'No notes yet',
     emptyBody: 'Your first note is one capture away.',
-  },
-  ideas: {
-    eyebrow: 'Incubator',
-    title: 'Ideas',
-    subtitle: 'Thoughts worth developing.',
-    emptyTitle: 'No ideas yet',
-    emptyBody: 'Capture an idea and give it room to grow.',
   },
   starred: {
     eyebrow: 'Kept close',
@@ -78,8 +63,6 @@ export function NoteListPage({ view }: { view: NoteView }) {
         }
       />
 
-      {view === 'inbox' && <ResurfaceSection />}
-
       {loading ? (
         <div className="skeleton-list" aria-label="Loading notes">
           <div className="skeleton-row" />
@@ -95,9 +78,7 @@ export function NoteListPage({ view }: { view: NoteView }) {
                 ? 'archive'
                 : view === 'starred'
                   ? 'star'
-                  : view === 'ideas'
-                    ? 'idea'
-                    : 'inbox'
+                  : 'notes'
           }
           title={page.emptyTitle}
         >

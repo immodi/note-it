@@ -5,14 +5,11 @@ import { NoteListItem } from '../components/NoteListItem'
 import { PageHeader } from '../components/PageHeader'
 import { useNotes } from '../context/NotesContext'
 import { searchNotes } from '../domain/notes'
-import type { IdeaStatus, NoteType } from '../domain/types'
 
 export function SearchPage() {
   const { notes, tags } = useNotes()
   const [params, setParams] = useSearchParams()
   const [query, setQuery] = useState(params.get('q') ?? '')
-  const [type, setType] = useState<NoteType | 'all'>('all')
-  const [status, setStatus] = useState<IdeaStatus | 'inbox' | 'all'>('all')
   const [starred, setStarred] = useState(false)
   const [archived, setArchived] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -34,12 +31,10 @@ export function SearchPage() {
   const results = useMemo(
     () =>
       searchNotes(notes, tags, query, {
-        type,
-        status,
         starred,
         archived,
       }),
-    [notes, tags, query, type, status, starred, archived],
+    [notes, tags, query, starred, archived],
   )
 
   return (
@@ -60,39 +55,6 @@ export function SearchPage() {
           type="search"
         />
         <div className="filter-row">
-          <label className="filter">
-            <span>Type</span>
-            <select
-              className="select"
-              value={type}
-              onChange={(event) =>
-                setType(event.target.value as NoteType | 'all')
-              }
-            >
-              <option value="all">All types</option>
-              <option value="note">Notes</option>
-              <option value="idea">Ideas</option>
-              <option value="link">Links</option>
-            </select>
-          </label>
-          <label className="filter">
-            <span>Status</span>
-            <select
-              className="select"
-              value={status}
-              onChange={(event) =>
-                setStatus(
-                  event.target.value as IdeaStatus | 'inbox' | 'all',
-                )
-              }
-            >
-              <option value="all">Any status</option>
-              <option value="inbox">Inbox</option>
-              <option value="developing">Developing</option>
-              <option value="active">Active</option>
-              <option value="archived">Archived status</option>
-            </select>
-          </label>
           <label className="check">
             <input
               type="checkbox"

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('registers and captures an Inbox note', async ({ page }) => {
+test('registers and captures a note', async ({ page }) => {
   const email = `e2e-${Date.now()}@example.com`
   const password = 'noteit-e2e-password'
 
@@ -10,14 +10,14 @@ test('registers and captures an Inbox note', async ({ page }) => {
   await page.getByLabel('Confirm password').fill(password)
   await page.getByRole('button', { name: 'Create account' }).click()
 
-  await expect(page).toHaveURL(/\/inbox$/)
-  await expect(page.getByRole('heading', { name: 'Inbox' })).toBeVisible()
+  await expect(page).toHaveURL(/\/notes$/)
+  await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Capture' }).first().click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
   await dialog
-    .getByPlaceholder('A thought, a link, something to remember…')
+    .getByPlaceholder('A thought, something to remember…')
     .fill('A captured thought from Playwright')
   await dialog.getByRole('button', { name: 'Capture' }).click()
 

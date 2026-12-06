@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -58,20 +57,13 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import com.immodi.noteit.data.model.NOTE_TYPE_IDEA
-import com.immodi.noteit.data.model.NOTE_TYPE_LINK
-import com.immodi.noteit.data.model.NOTE_TYPE_NOTE
 import com.immodi.noteit.data.model.Note
 import com.immodi.noteit.data.model.STAGE_ARCHIVED
 import com.immodi.noteit.data.model.STAGE_FILED
-import com.immodi.noteit.data.model.STATUS_ACTIVE
-import com.immodi.noteit.data.model.STATUS_ARCHIVED
-import com.immodi.noteit.data.model.STATUS_DEVELOPING
 import com.immodi.noteit.data.model.Tag
 import com.immodi.noteit.data.model.backlinks
 import com.immodi.noteit.data.model.formatTimestamp
@@ -81,11 +73,8 @@ import kotlinx.coroutines.delay
 private data class EditorSnapshot(
     val title: String,
     val content: String,
-    val type: String,
-    val status: String?,
     val tags: List<String>,
     val linkedIds: List<String>,
-    val url: String,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -100,11 +89,8 @@ fun NoteEditorScreen(
 ) {
     var title by remember(note.id) { mutableStateOf(note.title) }
     var content by remember(note.id) { mutableStateOf(note.content) }
-    var type by remember(note.id) { mutableStateOf(note.type) }
-    var status by remember(note.id) { mutableStateOf(note.status) }
     var tagIds by remember(note.id) { mutableStateOf(note.tags) }
     var linkedIds by remember(note.id) { mutableStateOf(note.linkedNoteIds) }
-    var url by remember(note.id) { mutableStateOf(note.url.orEmpty()) }
     var preview by remember(note.id) { mutableStateOf(false) }
     var saveLabel by remember(note.id) { mutableStateOf("Auto-saves") }
     var error by remember(note.id) { mutableStateOf<String?>(null) }
@@ -129,29 +115,19 @@ fun NoteEditorScreen(
             EditorSnapshot(
                 title = note.title,
                 content = note.content,
-                type = note.type,
-                status = note.status,
                 tags = note.tags,
                 linkedIds = note.linkedNoteIds,
-                url = note.url.orEmpty(),
             ),
         )
     }
 
-    LaunchedEffect(note.id) {
-        if (note.isInbox) viewModel.markResurfaced(note.id)
-    }
-
-    LaunchedEffect(title, content, type, status, tagIds, linkedIds, url) {
+    LaunchedEffect(title, content, tagIds, linkedIds) {
         if (trashed) return@LaunchedEffect
         val current = EditorSnapshot(
             title = title,
             content = content,
-            type = type,
-            status = status,
             tags = tagIds,
             linkedIds = linkedIds,
-            url = url,
         )
         if (current == lastSaved) return@LaunchedEffect
         saveLabel = "Unsaved changes"
@@ -162,11 +138,8 @@ fun NoteEditorScreen(
             fields = mapOf(
                 "title" to title,
                 "content" to content,
-                "type" to type,
-                "status" to status,
                 "tags" to tagIds,
                 "linkedNoteIds" to linkedIds,
-                "url" to url.trim().ifBlank { null },
             ),
             onDone = {
                 lastSaved = current
@@ -244,14 +217,6 @@ fun NoteEditorScreen(
                 )
             }
             if (!trashed) {
-                if (note.isInbox) {
-                    TextButton(
-                        onClick = { viewModel.setStage(note.id, STAGE_FILED) },
-                        contentPadding = PaddingValues(horizontal = 8.dp),
-                    ) {
-                        Text("File", style = MaterialTheme.typography.labelMedium)
-                    }
-                }
                 IconButton(
                     onClick = {
                         viewModel.setStage(
@@ -364,39 +329,6 @@ fun NoteEditorScreen(
 
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    listOf(
-                        NOTE_TYPE_NOTE to "Note",
-                        NOTE_TYPE_IDEA to "Idea",
-                        NOTE_TYPE_LINK to "Link",
-                    ).forEach { (value, label) ->
-                        FilterChip(
-                            selected = type == value,
-                            enabled = !trashed,
-                            onClick = {
-                                type = value
-                            },
-                            label = { Text(label) },
-                        )
-                    }
-                }
-
-                if (type == NOTE_TYPE_LINK) {
-                    OutlinedTextField(
-                        value = url,
-                        onValueChange = { url = it },
-                        label = { Text("URL") },
-                        singleLine = true,
-                        enabled = !trashed,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                        shape = MaterialTheme.shapes.medium,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(
                         selected = !preview,
@@ -446,14 +378,6 @@ fun NoteEditorScreen(
                             .fillMaxWidth()
                             .heightIn(min = 320.dp)
                             .testTag("editor-content"),
-                    )
-                }
-
-                if (type == NOTE_TYPE_LINK && url.trim().isNotEmpty()) {
-                    Text(
-                        text = url,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
@@ -511,32 +435,6 @@ fun NoteEditorScreen(
                             label = { Text(tag.name) },
                         )
                     }
-                }
-            }
-        }
-
-        EditorSection(title = "Status") {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                FilterChip(
-                    selected = status == null,
-                    enabled = !trashed,
-                    onClick = { status = null },
-                    label = { Text("None") },
-                )
-                listOf(
-                    STATUS_DEVELOPING to "Developing",
-                    STATUS_ACTIVE to "Active",
-                    STATUS_ARCHIVED to "Archived",
-                ).forEach { (value, label) ->
-                    FilterChip(
-                        selected = status == value,
-                        enabled = !trashed,
-                        onClick = { status = value },
-                        label = { Text(label) },
-                    )
                 }
             }
         }
@@ -601,7 +499,6 @@ fun NoteEditorScreen(
         EditorSection(title = "Details") {
             DetailRow("Created", formatTimestamp(note.createdAt))
             DetailRow("Modified", formatTimestamp(note.updatedAt))
-            DetailRow("Stage", note.stage)
         }
 
         Spacer(Modifier.height(24.dp))

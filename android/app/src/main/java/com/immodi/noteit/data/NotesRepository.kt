@@ -5,11 +5,9 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
-import com.immodi.noteit.data.model.NOTE_TYPE_NOTE
 import com.immodi.noteit.data.model.Note
-import com.immodi.noteit.data.model.Preferences
+import com.immodi.noteit.data.model.STAGE_ARCHIVED
 import com.immodi.noteit.data.model.STAGE_FILED
-import com.immodi.noteit.data.model.STAGE_INBOX
 import com.immodi.noteit.data.model.Tag
 import com.immodi.noteit.data.model.isValidTagName
 import com.immodi.noteit.data.model.normalizeTagName
@@ -25,8 +23,6 @@ class NotesRepository(private val uid: String) {
     private val db = FirebaseFirestore.getInstance()
     private val notes = db.collection("users").document(uid).collection("notes")
     private val tags = db.collection("users").document(uid).collection("tags")
-    private val preferences = db.collection("users").document(uid)
-        .collection("settings").document("preferences")
 
     private val pendingSources = MutableStateFlow<Set<String>>(emptySet())
     val pendingWrites: StateFlow<Set<String>> = pendingSources
@@ -60,45 +56,20 @@ class NotesRepository(private val uid: String) {
         awaitClose { registration.remove() }
     }
 
-    fun observePreferences(): Flow<Preferences> = callbackFlow {
-        val registration = preferences.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
-            if (error != null) {
-                close(error)
-                return@addSnapshotListener
-            }
-            updatePending("preferences", snapshot?.metadata?.hasPendingWrites() == true)
-            updateCache("preferences", snapshot?.metadata?.isFromCache() == true)
-            val days = snapshot?.getLong("resurfaceDays")?.toInt()
-            trySend(
-                Preferences(
-                    resurfaceDays = if (days != null && days in 1..365) days else 14,
-                ),
-            )
-        }
-        awaitClose { registration.remove() }
-    }
-
     suspend fun createNote(
         content: String,
-        type: String = NOTE_TYPE_NOTE,
-        stage: String = STAGE_INBOX,
-        url: String? = null,
+        stage: String = STAGE_FILED,
     ): String {
         val id = UUID.randomUUID().toString()
         notes.document(id).set(
             mapOf<String, Any?>(
                 "title" to "",
                 "content" to content,
-                "type" to type,
                 "tags" to emptyList<String>(),
                 "linkedNoteIds" to emptyList<String>(),
-                "status" to null,
-                "url" to url,
-                "dailyDate" to null,
                 "stage" to stage,
                 "isStarred" to false,
                 "deletedAt" to null,
-                "resurfacedAt" to null,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp(),
             ),
@@ -153,10 +124,6 @@ class NotesRepository(private val uid: String) {
         batch.commit()
     }
 
-    suspend fun markResurfaced(id: String) {
-        notes.document(id).update("resurfacedAt", FieldValue.serverTimestamp())
-    }
-
     suspend fun createTag(name: String): String {
         require(isValidTagName(name)) {
             "Tag names must be 1–50 characters, have no leading or trailing spaces, and may not contain “/”."
@@ -176,15 +143,6 @@ class NotesRepository(private val uid: String) {
         tags.document(id).delete()
     }
 
-    suspend fun updatePreferences(resurfaceDays: Int) {
-        preferences.set(
-            mapOf(
-                "resurfaceDays" to resurfaceDays.coerceIn(1, 365),
-                "updatedAt" to FieldValue.serverTimestamp(),
-            ),
-        )
-    }
-
     private fun updatePending(source: String, pending: Boolean) {
         pendingSources.update { current ->
             if (pending) current + source else current - source
@@ -202,22 +160,17 @@ class NotesRepository(private val uid: String) {
         val created = document.getTimestamp("createdAt")
         val updated = document.getTimestamp("updatedAt")
         val localNow = Timestamp.now()
-        val rawType = data["type"] as? String ?: NOTE_TYPE_NOTE
         return Note(
             id = document.id,
             title = data["title"] as? String ?: "",
             content = data["content"] as? String ?: "",
-            type = if (rawType == "daily_entry") NOTE_TYPE_NOTE else rawType,
             tags = (data["tags"] as? List<*>)?.filterIsInstance<String>().orEmpty(),
             linkedNoteIds = (data["linkedNoteIds"] as? List<*>)
                 ?.filterIsInstance<String>()
                 .orEmpty(),
-            status = data["status"] as? String,
-            url = data["url"] as? String,
-            stage = data["stage"] as? String ?: STAGE_FILED,
+            stage = if (data["stage"] == STAGE_ARCHIVED) STAGE_ARCHIVED else STAGE_FILED,
             isStarred = data["isStarred"] as? Boolean ?: false,
             deletedAt = document.getTimestamp("deletedAt"),
-            resurfacedAt = document.getTimestamp("resurfacedAt"),
             createdAt = created ?: updated ?: localNow,
             updatedAt = updated ?: created ?: localNow,
         )

@@ -6,9 +6,7 @@ import { QuickCapture } from './QuickCapture'
 import { SyncBadge } from './SyncBadge'
 
 const navItems: Array<{ to: string; label: string; icon: IconName }> = [
-  { to: '/inbox', label: 'Inbox', icon: 'inbox' },
   { to: '/notes', label: 'Notes', icon: 'notes' },
-  { to: '/ideas', label: 'Ideas', icon: 'idea' },
   { to: '/tags', label: 'Tags', icon: 'tag' },
   { to: '/starred', label: 'Starred', icon: 'star' },
   { to: '/archive', label: 'Archive', icon: 'archive' },
@@ -16,10 +14,10 @@ const navItems: Array<{ to: string; label: string; icon: IconName }> = [
 ]
 
 const bottomNavItems: Array<{ to: string; label: string; icon: IconName }> = [
-  { to: '/inbox', label: 'Inbox', icon: 'inbox' },
   { to: '/notes', label: 'Notes', icon: 'notes' },
-  { to: '/ideas', label: 'Ideas', icon: 'idea' },
   { to: '/tags', label: 'Tags', icon: 'tag' },
+  { to: '/starred', label: 'Starred', icon: 'star' },
+  { to: '/archive', label: 'Archive', icon: 'archive' },
 ]
 
 export function AppShell({ children }: { children?: ReactNode }) {
@@ -66,7 +64,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
       <aside className={`sidebar ${navOpen ? 'is-open' : ''}`}>
         <div className="sidebar-head">
           <Link
-            to="/inbox"
+            to="/notes"
             className="brand"
             aria-label="Noteit home"
             onClick={() => setNavOpen(false)}
@@ -139,7 +137,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
           </button>
           <Link to="/search" className="search-launch">
             <Icon name="search" />
-            <span>Search notes, tags, ideas…</span>
+            <span>Search notes and tags…</span>
             <kbd>/</kbd>
           </Link>
           <div className="topbar-actions">
