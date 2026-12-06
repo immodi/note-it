@@ -14,11 +14,7 @@ import {
   tagIdForName,
 } from '../domain/notes'
 import type { IdeaStatus, NoteType } from '../domain/types'
-import {
-  formatDailyDate,
-  formatTimestamp,
-  localDateString,
-} from '../lib/dates'
+import { formatTimestamp } from '../lib/dates'
 import { tagColor } from '../lib/tagColor'
 
 type SaveState = 'idle' | 'pending' | 'saving' | 'saved' | 'error'
@@ -64,7 +60,6 @@ export function NoteEditorPage() {
   const [tagIds, setTagIds] = useState<string[]>([])
   const [linkedIds, setLinkedIds] = useState<string[]>([])
   const [url, setUrl] = useState('')
-  const [dailyDate, setDailyDate] = useState('')
   const [tagInput, setTagInput] = useState('')
   const [preview, setPreview] = useState(false)
   const [saveState, setSaveState] = useState<SaveState>('idle')
@@ -87,9 +82,6 @@ export function NoteEditorPage() {
     setTagIds(note.tags)
     setLinkedIds(note.linkedNoteIds)
     setUrl(note.url ?? '')
-    const nextDailyDate =
-      note.dailyDate ?? (note.type === 'daily_entry' ? localDateString() : '')
-    setDailyDate(nextDailyDate)
     setPreview(false)
     setSaveState('idle')
     setError(null)
@@ -101,7 +93,6 @@ export function NoteEditorPage() {
       tags: note.tags,
       linkedNoteIds: note.linkedNoteIds,
       url: note.url ?? '',
-      dailyDate: nextDailyDate,
     })
   }, [note])
 
@@ -125,7 +116,6 @@ export function NoteEditorPage() {
       tags: tagIds,
       linkedNoteIds: linkedIds,
       url,
-      dailyDate,
     })
     if (snapshot === savedSnapshot.current) return
 
@@ -141,7 +131,6 @@ export function NoteEditorPage() {
           tags: tagIds,
           linkedNoteIds: linkedIds,
           url: url.trim() || null,
-          dailyDate: dailyDate || null,
         })
         savedSnapshot.current = snapshot
         setSaveState('saved')
@@ -156,7 +145,6 @@ export function NoteEditorPage() {
     return () => window.clearTimeout(timer)
   }, [
     content,
-    dailyDate,
     linkedIds,
     note,
     status,
@@ -341,11 +329,7 @@ export function NoteEditorPage() {
                 className="select"
                 value={type}
                 onChange={(event) => {
-                  const next = event.target.value as NoteType
-                  setType(next)
-                  if (next === 'daily_entry' && !dailyDate) {
-                    setDailyDate(localDateString())
-                  }
+                  setType(event.target.value as NoteType)
                 }}
                 aria-label="Note type"
                 disabled={trashed}
@@ -353,18 +337,7 @@ export function NoteEditorPage() {
                 <option value="note">Note</option>
                 <option value="idea">Idea</option>
                 <option value="link">Link</option>
-                <option value="daily_entry">Daily entry</option>
               </select>
-              {type === 'daily_entry' && (
-                <input
-                  className="input compact"
-                  type="date"
-                  value={dailyDate}
-                  onChange={(event) => setDailyDate(event.target.value)}
-                  aria-label="Daily date"
-                  disabled={trashed}
-                />
-              )}
               {type === 'link' && (
                 <input
                   className="input compact url-input"
@@ -589,12 +562,6 @@ export function NoteEditorPage() {
                 <dt>Stage</dt>
                 <dd>{note.stage}</dd>
               </div>
-              {note.dailyDate && (
-                <div>
-                  <dt>Date</dt>
-                  <dd>{formatDailyDate(note.dailyDate)}</dd>
-                </div>
-              )}
             </dl>
           </section>
         </aside>

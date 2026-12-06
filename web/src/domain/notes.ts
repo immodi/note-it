@@ -70,11 +70,6 @@ function byDeletedDesc(a: NoteDoc, b: NoteDoc): number {
   return millis(b.deletedAt) - millis(a.deletedAt)
 }
 
-function byDailyDesc(a: NoteDoc, b: NoteDoc): number {
-  const dateCompare = (b.dailyDate ?? '').localeCompare(a.dailyDate ?? '')
-  return dateCompare !== 0 ? dateCompare : byCreatedDesc(a, b)
-}
-
 export function filterView(notes: NoteDoc[], view: NoteView): NoteDoc[] {
   const result = notes.filter((note) => {
     switch (view) {
@@ -84,8 +79,6 @@ export function filterView(notes: NoteDoc[], view: NoteView): NoteDoc[] {
         return isActive(note)
       case 'ideas':
         return note.type === 'idea' && isActive(note)
-      case 'daily':
-        return note.type === 'daily_entry' && isActive(note)
       case 'starred':
         return note.isStarred && isActive(note)
       case 'archive':
@@ -98,8 +91,6 @@ export function filterView(notes: NoteDoc[], view: NoteView): NoteDoc[] {
   switch (view) {
     case 'inbox':
       return result.sort(byCreatedDesc)
-    case 'daily':
-      return result.sort(byDailyDesc)
     case 'trash':
       return result.sort(byDeletedDesc)
     default:
@@ -234,8 +225,6 @@ export function noteTypeLabel(type: NoteType): string {
       return 'Idea'
     case 'link':
       return 'Link'
-    case 'daily_entry':
-      return 'Daily entry'
   }
 }
 

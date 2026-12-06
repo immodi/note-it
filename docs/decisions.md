@@ -12,7 +12,7 @@ and independent modifiers.
 stage: 'inbox' | 'filed' | 'archived'
 deletedAt: Timestamp | null
 isStarred: boolean
-type: 'note' | 'idea' | 'link' | 'daily_entry'
+type: 'note' | 'idea' | 'link'
 status: 'developing' | 'active' | 'archived' | null
 resurfacedAt: Timestamp | null
 ```
@@ -62,7 +62,6 @@ The lifecycle's "Inbox" state is represented by `stage = 'inbox'`, not by
 - **Inbox:** `stage == 'inbox'`, not trashed.
 - **Notes:** `stage` is `inbox` or `filed`, not trashed.
 - **Ideas:** type is `idea`, stage is `inbox` or `filed`, not trashed.
-- **Daily Log:** type is `daily_entry`, stage is `inbox` or `filed`, not trashed.
 - **Tags:** counts and filtered lists over `inbox`/`filed`, not trashed.
 - **Starred:** `isStarred == true`, stage is `inbox` or `filed`, not trashed.
   Archived and trashed starred notes stay in their own views.
@@ -73,9 +72,8 @@ The lifecycle's "Inbox" state is represented by `stage = 'inbox'`, not by
 
 ## Creation paths
 
+- The Daily Log feature was removed. Legacy `daily_entry` documents are read as ordinary notes and shown in Notes.
 - Global quick capture creates an Inbox item.
-- Creating a Daily Log entry from a specific date starts as `filed`, because the
-  date is already organizational context.
 - Creating a note from a tag context starts as `filed` for the same reason.
 
 ## Resurfacing

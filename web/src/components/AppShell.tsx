@@ -9,7 +9,6 @@ const navItems: Array<{ to: string; label: string; icon: IconName }> = [
   { to: '/inbox', label: 'Inbox', icon: 'inbox' },
   { to: '/notes', label: 'Notes', icon: 'notes' },
   { to: '/ideas', label: 'Ideas', icon: 'idea' },
-  { to: '/daily', label: 'Daily Log', icon: 'calendar' },
   { to: '/tags', label: 'Tags', icon: 'tag' },
   { to: '/starred', label: 'Starred', icon: 'star' },
   { to: '/archive', label: 'Archive', icon: 'archive' },
@@ -19,7 +18,7 @@ const navItems: Array<{ to: string; label: string; icon: IconName }> = [
 const bottomNavItems: Array<{ to: string; label: string; icon: IconName }> = [
   { to: '/inbox', label: 'Inbox', icon: 'inbox' },
   { to: '/notes', label: 'Notes', icon: 'notes' },
-  { to: '/daily', label: 'Daily', icon: 'calendar' },
+  { to: '/ideas', label: 'Ideas', icon: 'idea' },
   { to: '/tags', label: 'Tags', icon: 'tag' },
 ]
 

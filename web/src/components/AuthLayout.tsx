@@ -24,15 +24,15 @@ export function AuthLayout({
           <p className="eyebrow">Personal knowledge, quietly kept</p>
           <h1>Capture now. Make sense of it later.</h1>
           <p>
-            A calm place for notes, ideas, links, and daily thoughts. It works
-            offline and keeps both of your devices in step.
+            A calm place for notes, ideas, and links. It works offline and keeps
+            both of your devices in step.
           </p>
         </div>
 
         <ul className="auth-points">
           <li>One inbox for every new thought</li>
           <li>Notes that connect to other notes</li>
-          <li>Markdown, tags, and a daily log</li>
+          <li>Markdown, tags, and connected notes</li>
         </ul>
 
         <p className="auth-brand-foot">Markdown · offline-first · yours</p>

@@ -73,7 +73,6 @@ export function SearchPage() {
               <option value="note">Notes</option>
               <option value="idea">Ideas</option>
               <option value="link">Links</option>
-              <option value="daily_entry">Daily entries</option>
             </select>
           </label>
           <label className="filter">

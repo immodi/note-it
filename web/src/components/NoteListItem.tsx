@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { formatDailyDate, formatTimestamp } from '../lib/dates'
+import { formatTimestamp } from '../lib/dates'
 import { noteExcerpt, noteTitle, noteTypeLabel } from '../domain/notes'
 import type { NoteDoc, TagDoc } from '../domain/types'
 import { Icon } from './Icon'
@@ -18,9 +18,7 @@ export function NoteListItem({
   const excerpt = noteExcerpt(note)
   const dateLabel = showDeleted
     ? `Trashed ${formatTimestamp(note.deletedAt)}`
-    : note.dailyDate
-      ? formatDailyDate(note.dailyDate)
-      : `Edited ${formatTimestamp(note.updatedAt)}`
+    : `Edited ${formatTimestamp(note.updatedAt)}`
 
   return (
     <Link to={`/note/${note.id}`} className={`note-item note-item-${note.type}`}>

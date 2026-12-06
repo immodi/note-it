@@ -58,13 +58,6 @@ const copy: Record<
     emptyTitle: 'Trash is empty',
     emptyBody: 'Deleted notes rest here until you decide.',
   },
-  daily: {
-    eyebrow: 'Journal',
-    title: 'Daily Log',
-    subtitle: 'A chronological record.',
-    emptyTitle: 'No daily entries',
-    emptyBody: 'Start with today.',
-  },
 }
 
 export function NoteListPage({ view }: { view: NoteView }) {

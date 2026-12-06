@@ -74,14 +74,13 @@ Notes should have no mandatory folder or category assignment.
 
 ## 2.3 Note Types
 
-Support four initial types:
+Support three initial types:
 
 | Type | Description |
 |---|---|
 | Note | General-purpose written content |
 | Idea | A thought or concept worth developing |
 | Link | A saved URL with optional commentary |
-| Daily Entry | A chronological personal entry |
 
 Types should provide lightweight distinctions rather than completely different editing systems.
 
@@ -165,21 +164,6 @@ Status should be optional for ordinary notes.
 
 An idea's lifecycle status should be separate from the general archive state and Trash state.
 
-## 2.8 Daily Log
-
-A chronological view of daily entries.
-
-### Requirements
-
-- Create entries associated with a calendar date.
-- Display entries grouped by date.
-- Allow multiple entries per day.
-- Support Markdown.
-- Allow navigation between dates.
-- Work offline.
-
-Daily entries should remain regular notes internally, with a daily-entry type and an associated date.
-
 ## 2.9 Search
 
 Provide a unified search interface.
@@ -225,11 +209,10 @@ Both clients should share the same conceptual navigation.
 1. Inbox
 2. Notes
 3. Ideas
-4. Daily Log
-5. Tags
-6. Starred
-7. Archive
-8. Trash
+4. Tags
+5. Starred
+6. Archive
+7. Trash
 
 Search should be accessible globally.
 
@@ -411,12 +394,11 @@ Each note should be stored as an independent Firestore document.
 |---|---|---|
 | title | String | Optional note title |
 | content | String | Markdown content |
-| type | String | note, idea, link, daily_entry |
+| type | String | note, idea, link |
 | tags | Array<String> | Assigned tag IDs |
 | linkedNoteIds | Array<String> | Outgoing note references |
 | status | String/null | Optional idea lifecycle status: developing, active, archived |
 | url | String/null | Optional saved URL |
-| dailyDate | String/null | Optional YYYY-MM-DD |
 | stage | String | inbox, filed, archived |
 | isStarred | Boolean | Star state |
 | deletedAt | Timestamp/null | Soft deletion timestamp |
@@ -633,7 +615,6 @@ Future versions may introduce revision history or conflict detection.
 - Linked notes.
 - Backlinks.
 - Idea lifecycle.
-- Daily Log.
 - Resurfacing.
 
 ## Milestone 6: Search and Polish
@@ -665,7 +646,6 @@ Future versions may introduce revision history or conflict detection.
 - Tag assignment.
 - Note linking.
 - Lifecycle transitions.
-- Daily entry creation.
 - Search and filtering.
 - Archiving and restoration.
 - Trash management.

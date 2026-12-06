@@ -2,7 +2,6 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom
 import { AppShell } from './components/AppShell'
 import { useAuth, AuthProvider } from './context/AuthContext'
 import { NotesProvider } from './context/NotesContext'
-import { DailyLogPage } from './pages/DailyLogPage'
 import { LoginPage } from './pages/LoginPage'
 import { NoteEditorPage } from './pages/NoteEditorPage'
 import { NoteListPage } from './pages/NoteListPage'
@@ -81,8 +80,6 @@ export default function App() {
               <Route path="/inbox" element={<NoteListPage view="inbox" />} />
               <Route path="/notes" element={<NoteListPage view="notes" />} />
               <Route path="/ideas" element={<NoteListPage view="ideas" />} />
-              <Route path="/daily" element={<DailyLogPage />} />
-              <Route path="/daily/:date" element={<DailyLogPage />} />
               <Route path="/tags" element={<TagsPage />} />
               <Route path="/tags/:tagId" element={<TagPage />} />
               <Route

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNotes } from '../context/NotesContext'
-import { localDateString } from '../lib/dates'
 import type { NoteType } from '../domain/types'
 import { Icon } from './Icon'
 
@@ -14,7 +13,6 @@ export function QuickCapture({ open, onClose }: QuickCaptureProps) {
   const [content, setContent] = useState('')
   const [type, setType] = useState<NoteType>('note')
   const [url, setUrl] = useState('')
-  const [dailyDate, setDailyDate] = useState(localDateString())
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -55,13 +53,11 @@ export function QuickCapture({ open, onClose }: QuickCaptureProps) {
         content: content.trim(),
         type,
         url: type === 'link' && url.trim() ? url.trim() : null,
-        dailyDate: type === 'daily_entry' ? dailyDate : null,
         stage: 'inbox',
       })
       setContent('')
       setUrl('')
       setType('note')
-      setDailyDate(localDateString())
       onClose()
     } catch (saveError) {
       setError(
@@ -115,25 +111,12 @@ export function QuickCapture({ open, onClose }: QuickCaptureProps) {
           </label>
         )}
 
-        {type === 'daily_entry' && (
-          <label className="field">
-            <span>Date</span>
-            <input
-              className="input"
-              type="date"
-              value={dailyDate}
-              onChange={(event) => setDailyDate(event.target.value)}
-            />
-          </label>
-        )}
-
         <div className="capture-types" role="group" aria-label="Note type">
           {(
             [
               ['note', 'Note'],
               ['idea', 'Idea'],
               ['link', 'Link'],
-              ['daily_entry', 'Daily'],
             ] as const
           ).map(([value, label]) => (
             <button

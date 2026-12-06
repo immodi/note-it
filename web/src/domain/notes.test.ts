@@ -30,7 +30,6 @@ function note(overrides: Partial<NoteDoc> = {}): NoteDoc {
     linkedNoteIds: [],
     status: null,
     url: null,
-    dailyDate: null,
     stage: 'inbox',
     isStarred: false,
     deletedAt: null,
@@ -81,13 +80,6 @@ describe('filterView', () => {
       deletedAt: Timestamp.fromMillis(now),
     }),
     note({ id: 'idea', stage: 'filed', type: 'idea', title: 'Idea' }),
-    note({
-      id: 'daily',
-      stage: 'filed',
-      type: 'daily_entry',
-      dailyDate: '2026-12-04',
-      title: 'Daily',
-    }),
     note({ id: 'starred', stage: 'inbox', isStarred: true, title: 'Starred' }),
   ]
 
@@ -102,12 +94,11 @@ describe('filterView', () => {
   it('includes inbox and filed notes in the notes view', () => {
     expect(
       filterView(notes, 'notes').map((item) => item.id).sort(),
-    ).toEqual(['daily', 'filed', 'idea', 'inbox', 'starred'])
+    ).toEqual(['filed', 'idea', 'inbox', 'starred'])
   })
 
-  it('returns only ideas and daily entries in their views', () => {
+  it('returns only ideas in the ideas view', () => {
     expect(filterView(notes, 'ideas').map((item) => item.id)).toEqual(['idea'])
-    expect(filterView(notes, 'daily').map((item) => item.id)).toEqual(['daily'])
   })
 
   it('returns archived and trashed views separately', () => {

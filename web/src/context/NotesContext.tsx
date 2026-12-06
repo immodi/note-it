@@ -29,11 +29,9 @@ import type {
   NoteDoc,
   NoteDraft,
   NoteStage,
-  NoteType,
   Preferences,
   TagDoc,
 } from '../domain/types'
-import { localDateString } from '../lib/dates'
 import { db } from '../lib/firebase'
 import { useAuth } from './AuthContext'
 
@@ -77,14 +75,16 @@ function toNote(id: string, data: DocumentData, previous?: NoteDoc): NoteDoc {
     id,
     title: typeof data.title === 'string' ? data.title : '',
     content: typeof data.content === 'string' ? data.content : '',
-    type: (data.type as NoteType | undefined) ?? 'note',
+    type:
+      data.type === 'idea' || data.type === 'link'
+        ? data.type
+        : 'note',
     tags: Array.isArray(data.tags) ? data.tags.filter((tag): tag is string => typeof tag === 'string') : [],
     linkedNoteIds: Array.isArray(data.linkedNoteIds)
       ? data.linkedNoteIds.filter((link): link is string => typeof link === 'string')
       : [],
     status: (data.status as IdeaStatus | null | undefined) ?? null,
     url: typeof data.url === 'string' ? data.url : null,
-    dailyDate: typeof data.dailyDate === 'string' ? data.dailyDate : null,
     stage: (data.stage as NoteStage | undefined) ?? 'filed',
     isStarred: data.isStarred === true,
     deletedAt: asTimestampOrNull(data.deletedAt),
@@ -220,10 +220,6 @@ export function NotesProvider({ children }: { children: ReactNode }) {
       if (!user) throw new Error('You must be signed in.')
       const id = crypto.randomUUID()
       const type = draft.type ?? 'note'
-      const dailyDate =
-        type === 'daily_entry'
-          ? (draft.dailyDate ?? localDateString())
-          : (draft.dailyDate ?? null)
       const stage = draft.stage ?? 'inbox'
       await setDoc(doc(db, 'users', user.uid, 'notes', id), {
         title: draft.title ?? '',
@@ -233,7 +229,8 @@ export function NotesProvider({ children }: { children: ReactNode }) {
         linkedNoteIds: draft.linkedNoteIds ?? [],
         status: draft.status ?? null,
         url: draft.url ?? null,
-        dailyDate,
+        // Kept for backward compatibility with the Firestore schema.
+        dailyDate: null,
         stage,
         isStarred: draft.isStarred ?? false,
         deletedAt: null,
@@ -249,11 +246,7 @@ export function NotesProvider({ children }: { children: ReactNode }) {
   const updateNote = useCallback(
     async (id: string, patch: NoteDraft) => {
       if (!user) throw new Error('You must be signed in.')
-      const current = notesRef.current.find((note) => note.id === id)
       const next: Record<string, unknown> = { ...patch }
-      if (next.type === 'daily_entry' && !next.dailyDate) {
-        next.dailyDate = current?.dailyDate ?? localDateString()
-      }
       next.updatedAt = serverTimestamp()
       await updateDoc(doc(db, 'users', user.uid, 'notes', id), next)
     },
