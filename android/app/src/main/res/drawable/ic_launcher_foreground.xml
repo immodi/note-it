@@ -10,8 +10,8 @@
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:scaleX="0.55"
-        android:scaleY="0.55">
+        android:scaleX="0.67"
+        android:scaleY="0.67">
 
         <path
             android:fillColor="@android:color/transparent"
