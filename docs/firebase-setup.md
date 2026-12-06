@@ -90,7 +90,7 @@ Docker caches the layers afterwards.
 ./scripts/android-emulator.sh stop
 ```
 
-- Derived image: `noteit-android-emulator:35`
+- Derived image: `android-emulator:35`
 - AVD state: Docker volume `noteit-avd`
 - Gradle cache: `~/.cache/noteit/gradle`
 - Host debug keystore: `~/.android/debug.keystore` (stable signature, registered

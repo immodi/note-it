@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-IMAGE="noteit-android-emulator:35"
+IMAGE="android-emulator:35"
 AVD_VOLUME="noteit-avd"
 CONTAINER="noteit-emulator"
 AVD_NAME="noteit"
