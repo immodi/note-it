@@ -1,5 +1,6 @@
 package com.immodi.noteit.ui.notes
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,13 +35,18 @@ import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -49,11 +55,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +79,7 @@ import com.immodi.noteit.data.model.backlinks
 import com.immodi.noteit.data.model.formatTimestamp
 import com.immodi.noteit.data.model.normalizeTagName
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private data class EditorSnapshot(
     val title: String,
@@ -97,6 +108,67 @@ fun NoteEditorScreen(
     var tagInput by remember(note.id) { mutableStateOf("") }
     var showLinkPicker by remember(note.id) { mutableStateOf(false) }
     var showDeleteConfirm by remember(note.id) { mutableStateOf(false) }
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val starContainer by animateColorAsState(
+        targetValue = if (note.isStarred) {
+            MaterialTheme.colorScheme.tertiaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
+        label = "star container",
+    )
+    val starContent by animateColorAsState(
+        targetValue = if (note.isStarred) {
+            MaterialTheme.colorScheme.onTertiaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        label = "star content",
+    )
+    val archiveContainer by animateColorAsState(
+        targetValue = if (note.isArchived) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant
+        },
+        label = "archive container",
+    )
+    val archiveContent by animateColorAsState(
+        targetValue = if (note.isArchived) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        label = "archive content",
+    )
+
+    fun toggleArchive() {
+        val wasArchived = note.isArchived
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        viewModel.setStage(note.id, if (wasArchived) STAGE_FILED else STAGE_ARCHIVED)
+        scope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = if (wasArchived) "Note moved to Notes" else "Note archived",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.setStage(
+                    note.id,
+                    if (wasArchived) STAGE_ARCHIVED else STAGE_FILED,
+                )
+            }
+        }
+    }
+
+    fun trashCurrentNote() {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        viewModel.trash(note.id)
+        onBack()
+    }
 
     val trashed = note.isTrashed
     val starred = note.isStarred
@@ -173,26 +245,28 @@ fun NoteEditorScreen(
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = "Back",
-                )
-            }
+            EditorActionButton(
+                icon = Icons.AutoMirrored.Outlined.ArrowBack,
+                contentDescription = "Back",
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                onClick = onBack,
+            )
             Text(
                 text = saveLabel.uppercase(),
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
@@ -204,57 +278,51 @@ fun NoteEditorScreen(
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { viewModel.setStarred(note.id, !starred) }) {
-                Icon(
-                    imageVector = if (starred) Icons.Filled.Star else Icons.Outlined.StarBorder,
-                    contentDescription = if (starred) "Unstar" else "Star",
-                    tint = if (starred) {
-                        MaterialTheme.colorScheme.tertiary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.alpha(if (starred) 1f else 0.6f),
-                )
-            }
+            EditorActionButton(
+                icon = if (starred) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                contentDescription = if (starred) "Unstar" else "Star",
+                containerColor = starContainer,
+                contentColor = starContent,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    viewModel.setStarred(note.id, !starred)
+                },
+            )
             if (!trashed) {
-                IconButton(
+                EditorActionButton(
+                    icon = if (note.isArchived) {
+                        Icons.Outlined.Unarchive
+                    } else {
+                        Icons.Outlined.Archive
+                    },
+                    contentDescription = if (note.isArchived) "Unarchive" else "Archive",
+                    containerColor = archiveContainer,
+                    contentColor = archiveContent,
+                    onClick = { toggleArchive() },
+                )
+                EditorActionButton(
+                    icon = Icons.Outlined.DeleteOutline,
+                    contentDescription = "Trash",
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    onClick = { trashCurrentNote() },
+                )
+            } else {
+                TextButton(
                     onClick = {
-                        viewModel.setStage(
-                            note.id,
-                            if (note.isArchived) STAGE_FILED else STAGE_ARCHIVED,
-                        )
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        viewModel.restore(note.id)
                     },
                 ) {
-                    Icon(
-                        imageVector = if (note.isArchived) {
-                            Icons.Outlined.Unarchive
-                        } else {
-                            Icons.Outlined.Archive
-                        },
-                        contentDescription = if (note.isArchived) "Unarchive" else "Archive",
-                    )
-                }
-                IconButton(onClick = {
-                    viewModel.trash(note.id)
-                    onBack()
-                }) {
-                    Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
-                        contentDescription = "Trash",
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
-            } else {
-                TextButton(onClick = { viewModel.restore(note.id) }) {
                     Text("Restore", style = MaterialTheme.typography.labelMedium)
                 }
-                IconButton(onClick = { showDeleteConfirm = true }) {
-                    Icon(
-                        imageVector = Icons.Outlined.DeleteOutline,
-                        contentDescription = "Delete forever",
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
+                EditorActionButton(
+                    icon = Icons.Outlined.DeleteOutline,
+                    contentDescription = "Delete forever",
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    onClick = { showDeleteConfirm = true },
+                )
             }
         }
 
@@ -556,6 +624,39 @@ fun NoteEditorScreen(
                     Text("Cancel")
                 }
             },
+        )
+    }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(16.dp),
+        )
+    }
+}
+
+@Composable
+private fun EditorActionButton(
+    icon: ImageVector,
+    contentDescription: String,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+        ),
+        modifier = Modifier.size(42.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(20.dp),
         )
     }
 }
